@@ -123,3 +123,9 @@ install-scripts/
 .windsurf/rules
 /logs
 /setup
+
+# SQLite cache databases
+cache/*.db
+cache/*.db-journal
+cache/*.db-shm
+cache/*.db-wal

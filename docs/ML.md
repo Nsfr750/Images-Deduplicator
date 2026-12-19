@@ -28,24 +28,28 @@ hash-based pipeline.
 1. The normal scan stages run first: folder scan → optional file-size
    pre-filter → perceptual hashing (`phash:ahash`).
 2. When `use_ml` is enabled, every candidate file is decoded with
-   Wand/ImageMagick to a PNG byte stream — so ML detection works with
-   every supported format, including RAW — and passed through a
-   **ResNet-18** backbone (classifier head removed) to obtain a 512-dim,
-   L2-normalized embedding.
-3. Pairwise cosine similarity is computed with a single tensor matmul.
+   Wand/ImageMagick — downscaled and exported as raw RGB pixels — so ML
+   detection works with every supported format, including RAW — and
+   passed through a **ResNet-18** backbone (classifier head removed) to
+   obtain a 512-dim, L2-normalized embedding.
+3. Inference runs in batches (32 images on GPU, 8 on CPU) on the device
+   selected by the `ml_device` config key: `auto` (default) uses CUDA
+   when available, `cpu` and `cuda` force a specific device.
+4. Pairwise cosine similarity is computed with a single tensor matmul.
    Files whose similarity meets `ml_threshold` (default 95%, config key
    `ml_threshold`) are merged into similarity groups via union-find —
    the same clustering mechanism used for hash keys.
-4. Files that could not be embedded (decode failures) still fall back to
+5. Files that could not be embedded (decode failures) still fall back to
    hash clustering, so no candidate is silently dropped.
-5. Downstream processing is unchanged: quality scoring, `keep_better_quality`
+6. Downstream processing is unchanged: quality scoring, `keep_better_quality`
    and metadata preservation work on ML groups exactly like hash groups.
 
 ## Caching
 
-Embeddings are persisted to `cache/ml_embeddings.json`, keyed by file path
-and modification time, with a 7-day expiry — the same policy as the hash
-cache. Subsequent scans of unchanged files skip the model entirely.
+Embeddings are persisted to `cache/ml_embeddings.db` (SQLite), keyed by
+file path and modification time, with a 7-day expiry — the same policy as
+the hash cache. A legacy `ml_embeddings.json` is migrated automatically.
+Subsequent scans of unchanged files skip the model entirely.
 
 ## Limits
 
@@ -89,3 +93,4 @@ if is_ml_available():
 | --- | --- | --- |
 | `use_ml` | `false` | Enable ML similarity detection |
 | `ml_threshold` | `95.0` | Cosine similarity threshold (percent) |
+| `ml_device` | `auto` | Inference device: `auto`, `cpu`, `cuda` |

@@ -7,8 +7,8 @@ Images-Deduplicator/
 │   └── styles/                     # Style sheets and themes
 │
 ├── cache/                          # Cache directory for temporary files
-│   ├── image_hashes.json           # Cached image hashes for comparison
-│   └── ml_embeddings.json          # Cached ML similarity embeddings
+│   ├── image_hashes.db             # SQLite cache of image hashes
+│   └── ml_embeddings.db            # SQLite cache of ML embeddings
 │
 ├── config/                         # Configuration files
 │   └── settings.json               # User settings and preferences
@@ -34,6 +34,7 @@ Images-Deduplicator/
 ├── script/                         # Main application source code
 │   ├── __init__.py                 # Package initialization
 │   ├── about.py                    # About dialog implementation
+│   ├── cache_db.py                 # SQLite-backed cache store
 │   ├── empty_trash.py              # Trash management functionality
 │   ├── help.py                     # Help system implementation
 │   ├── image_dialog_preview.py     # Image preview dialog

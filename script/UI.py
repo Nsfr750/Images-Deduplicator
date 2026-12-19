@@ -374,7 +374,8 @@ class UI(QMainWindow):
             batch_size=self.config.get('batch_size', 50),
             use_file_size=self.use_file_size_checkbox.isChecked(),
             use_ml=self.use_ml_checkbox.isChecked() and self.use_ml_checkbox.isEnabled(),
-            ml_threshold=self.config.get('ml_threshold', 95.0)
+            ml_threshold=self.config.get('ml_threshold', 95.0),
+            ml_device=self.config.get('ml_device', 'auto')
         )
         
         # Connect signals

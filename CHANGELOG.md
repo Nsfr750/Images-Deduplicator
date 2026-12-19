@@ -18,6 +18,22 @@
     disabled automatically when torch/torchvision are not installed
   - Files that cannot be embedded still fall back to hash clustering;
     without torch the whole scan falls back transparently
+  - GPU acceleration: embeddings are inferred on CUDA when available
+    (`ml_device` config: auto/cpu/cuda), batched in groups of 32 on GPU
+    (8 on CPU)
+
+- **SQLite Caches**
+  - `cache/image_hashes.json` and `cache/ml_embeddings.json` are now
+    backed by SQLite databases (`.db` files) — indexed O(log n) lookups,
+    single-transaction batched writes and set-based expiry cleanup for
+    large datasets
+  - Legacy JSON caches are imported into the database automatically on
+    first use
+
+- **Faster Wand Image Loading**
+  - Hashing and ML pipelines now downscale in ImageMagick and export raw
+    RGB pixels (`export_pixels`), eliminating the full-resolution PNG
+    encode + decode round-trip; PNG path kept as fallback
 
 - **More Image Formats**
   - Modern: HEIC/HEIF, AVIF, JPEG XL, JPEG 2000 (JP2/J2K), JXR
@@ -33,6 +49,8 @@
   - `delete_selected` and `delete_all_duplicates` no longer record each
     deleted file twice in the undo stack (`move_to_trash` already
     registers the operation, including the backup path)
+- **About Dialog**
+  - Added PyTorch version and CUDA GPU info to system information
 
 ### 🧪 Tests
 

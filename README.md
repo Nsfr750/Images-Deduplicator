@@ -42,6 +42,11 @@ Wand (ImageMagick) for robust image processing across multiple formats.
   - Camera RAW: CR2, CR3, NEF, ARW, DNG, ORF, RW2, PEF, RAF, SRW
   - ICO, TGA, DDS, PCX and vector formats (SVG, EPS, WMF, EMF)
 
+- **Performance**
+  - SQLite-backed caches — indexed lookups on large datasets
+  - Faster Wand loading via direct raw-pixel export
+  - GPU-accelerated (CUDA) batched ML inference
+
 ### 🐛 Bug Fixes
 
 - **Undo Operations**

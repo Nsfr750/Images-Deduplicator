@@ -196,6 +196,8 @@ def test_ui_delete_selected(qapp, temp_dir):
     
     # Mock QMessageBox to automatically confirm deletion
     with patch('PyQt6.QtWidgets.QMessageBox.question', return_value=QMessageBox.StandardButton.Yes), \
+         patch('PyQt6.QtWidgets.QMessageBox.information'), \
+         patch('PyQt6.QtWidgets.QMessageBox.warning'), \
          patch('send2trash.send2trash') as mock_send2trash, \
          patch('os.path.exists', return_value=True), \
          patch.object(ui.duplicates_list, 'selectedItems', return_value=selected_items):

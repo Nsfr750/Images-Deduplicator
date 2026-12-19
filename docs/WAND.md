@@ -77,10 +77,13 @@ The duplicate detection pipeline (`ImageComparisonWorker` in
    UI ("Compare file sizes") to hash every file; in that case files with equal
    hashes are reported as duplicates regardless of size.
 3. **Hashing** — for each candidate file:
-   `WandImage → sRGB colorspace → PNG blob → PIL.Image → imagehash`.
+   `WandImage → sRGB colorspace → 256px downscale → raw RGB pixels →
+   PIL.Image.frombytes → imagehash`. The PNG encode/decode round-trip is
+   kept as a fallback for images that cannot export raw pixels.
    Two hashes are combined into a key: `phash:ahash` (perceptual + average).
-   Results are stored in `cache/image_hashes.json` (7-day expiry, keyed by
-   file path + mtime).
+   Results are stored in `cache/image_hashes.db` (SQLite, 7-day expiry,
+   keyed by file path + mtime; the legacy `image_hashes.json` is migrated
+   automatically).
 4. **Batch processing** — candidates are processed in sequential batches
    (`batch_size`, 1–200, default 50). Each batch is hashed in a thread pool
    (`MAX_WORKERS = os.cpu_count()`), and progress is checkpointed between

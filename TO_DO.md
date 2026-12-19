@@ -6,8 +6,11 @@
 - [x] Added ML similarity option in the UI with graceful hash fallback
 - [x] Added embedding cache for faster subsequent ML scans
 - [x] Added support for more image formats (RAW, HEIC, AVIF, JXL, vectors)
+- [x] Optimized Wand image loading (raw pixel export, no PNG round-trip)
+- [x] Added support for GPU acceleration (CUDA, batched ML inference)
+- [x] Migrated caches to SQLite for large datasets (indexed lookups)
 - [x] Fixed double-recorded undo operations when deleting files
-- [x] Added tests for ML detection and extended formats
+- [x] Added tests for ML detection, SQLite cache and extended formats
 - [x] Bumped version to 1.9.0
 
 ## Version 1.8.0 (2026-11-27)
@@ -76,9 +79,6 @@
 - [x] Optimize memory usage for large image collections
 - [x] Add caching for faster subsequent scans
 - [x] Implement parallel processing for image comparison
-- [ ] Optimize Wand image loading and processing
-- [ ] Add support for GPU acceleration
-- [ ] Optimize database queries for large datasets
 
 ## Documentation
 

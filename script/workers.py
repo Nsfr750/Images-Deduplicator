@@ -162,6 +162,7 @@ from PyQt6.QtCore import QRunnable, QObject, pyqtSignal, pyqtSlot
 
 # Import logger from our centralized module
 from script.logger import logger
+from script.cache_db import SQLiteCache
 from script.ml_detector import (
     DEFAULT_ML_THRESHOLD, MAX_ML_FILES, MLDuplicateDetector,
 )
@@ -202,97 +203,37 @@ class WorkerSignals(QObject):
     metrics_ready = pyqtSignal(dict)  # Performance metrics of the finished run
 
 class HashCache:
-    """Handles caching of image hashes to disk for faster subsequent runs."""
-    
+    """Caches image hashes in an SQLite database for fast lookups.
+
+    Indexed queries and single-transaction writes keep the cache fast on
+    large datasets; a legacy ``image_hashes.json`` file is migrated to the
+    database automatically on first use.
+    """
+
     def __init__(self, cache_file: Path = CACHE_FILE):
         """Initialize the hash cache."""
         self.cache_file = cache_file
-        self.cache_dir = cache_file.parent
-        self.cache: Dict[str, Dict] = {}
-        self._load_cache()
-    
-    def _load_cache(self) -> None:
-        """Load the cache from disk."""
-        try:
-            if not self.cache_file.exists():
-                self.cache = {}
-                return
-                
-            with open(self.cache_file, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-                self.cache = data.get('hashes', {})
-                
-            # Clean up expired entries
-            self.cleanup()
-            
-        except (json.JSONDecodeError, IOError) as e:
-            logger.warning(f"Failed to load hash cache: {e}")
-            self.cache = {}
-    
+        self.cache_dir = Path(cache_file).parent
+        self._store = SQLiteCache(
+            cache_file, expiry_days=CACHE_EXPIRY_DAYS, legacy_key='hashes')
+        # Compatibility alias: the buffered (not yet flushed) entries dict
+        self.cache = self._store.pending
+
     def save(self) -> None:
-        """Save the cache to disk."""
-        try:
-            self.cache_dir.mkdir(parents=True, exist_ok=True)
-            with open(self.cache_file, 'w', encoding='utf-8') as f:
-                json.dump({'hashes': self.cache}, f, indent=2)
-        except IOError as e:
-            logger.warning(f"Failed to save hash cache: {e}")
-    
+        """Flush buffered entries to the database."""
+        self._store.save()
+
     def get(self, file_path: str) -> Optional[dict]:
         """Get a cache entry for the given file path."""
-        try:
-            entry = self.cache.get(file_path)
-            if not entry:
-                return None
-                
-            # Check if the file has been modified since caching
-            mtime = os.path.getmtime(file_path)
-            if entry.get('mtime') != mtime:
-                return None
-                
-            # Check if the entry is expired
-            cache_time = datetime.fromisoformat(entry['timestamp'])
-            if datetime.now() - cache_time > timedelta(days=CACHE_EXPIRY_DAYS):
-                return None
-                
-            return entry
-            
-        except (OSError, KeyError, ValueError) as e:
-            logger.debug(f"Cache miss for {file_path}: {e}")
-            return None
-    
+        return self._store.get(file_path)
+
     def set(self, file_path: str, phash: str, ahash: str) -> None:
         """Set a cache entry for the given file path."""
-        try:
-            mtime = os.path.getmtime(file_path)
-            self.cache[file_path] = {
-                'phash': phash,
-                'ahash': ahash,
-                'mtime': mtime,
-                'timestamp': datetime.now().isoformat()
-            }
-        except OSError as e:
-            logger.warning(f"Failed to cache hash for {file_path}: {e}")
-    
+        self._store.set(file_path, {'phash': phash, 'ahash': ahash})
+
     def cleanup(self) -> None:
         """Remove expired cache entries."""
-        expired_time = datetime.now() - timedelta(days=CACHE_EXPIRY_DAYS)
-        to_remove = []
-        
-        for path, entry in self.cache.items():
-            try:
-                cache_time = datetime.fromisoformat(entry['timestamp'])
-                if cache_time < expired_time:
-                    to_remove.append(path)
-            except (KeyError, ValueError):
-                to_remove.append(path)
-        
-        for path in to_remove:
-            self.cache.pop(path, None)
-        
-        if to_remove:
-            logger.debug(f"Cleaned up {len(to_remove)} expired cache entries")
-            self.save()
+        self._store.cleanup()
 
 class ImageMetadata:
     """Helper class to handle image metadata operations."""
@@ -404,6 +345,7 @@ class ImageComparisonWorker(QRunnable):
                  use_file_size: bool = True,
                  use_ml: bool = False,
                  ml_threshold: float = DEFAULT_ML_THRESHOLD,
+                 ml_device: str = 'auto',
                  progress_file: Optional[Union[str, Path]] = None):
         """Initialize the image comparison worker.
 
@@ -422,6 +364,9 @@ class ImageComparisonWorker(QRunnable):
                 not installed (default: False)
             ml_threshold: Cosine similarity threshold for ML clustering,
                 in percent (default: 95.0)
+            ml_device: Compute device for ML inference — 'auto' uses CUDA
+                when a compatible GPU is available, otherwise CPU
+                (default: 'auto')
             progress_file: Path to the file where scan progress is saved for
                 resuming interrupted operations (default: cache/scan_progress.bin)
         """
@@ -435,6 +380,7 @@ class ImageComparisonWorker(QRunnable):
         self.use_file_size = use_file_size
         self.use_ml = use_ml
         self.ml_threshold = ml_threshold
+        self.ml_device = ml_device
         self.signals = WorkerSignals()
         self.is_running = True
         self._stop_requested = False
@@ -590,21 +536,28 @@ class ImageComparisonWorker(QRunnable):
 
         self.metrics.cache_misses += 1
         try:
+            from PIL import Image
             with WandImage(filename=img_path) as img:
                 # Convert to RGB if needed (for consistent hashing)
                 if img.colorspace != 'srgb':
                     img.transform_colorspace('srgb')
-                
-                # Convert Wand image to PIL Image in memory
-                img_buffer = io.BytesIO()
-                img.format = 'PNG'
-                img.save(file=img_buffer)
-                img_buffer.seek(0)
-                
-                # Create PIL Image from buffer
-                from PIL import Image
-                pil_img = Image.open(img_buffer)
-                
+
+                try:
+                    # Fast path: downscale in ImageMagick (hashing only needs
+                    # a small image) and export raw RGB pixels — avoids the
+                    # expensive PNG encode + PIL decode round-trip entirely
+                    img.transform(resize='256x256')
+                    pixels = img.export_pixels(channel_map='RGB')
+                    pil_img = Image.frombytes(
+                        'RGB', (img.width, img.height), bytes(pixels))
+                except Exception:
+                    # Fallback: PNG in-memory round-trip
+                    img_buffer = io.BytesIO()
+                    img.format = 'PNG'
+                    img.save(file=img_buffer)
+                    img_buffer.seek(0)
+                    pil_img = Image.open(img_buffer)
+
                 # Generate hashes
                 phash = str(imagehash.phash(pil_img))
                 ahash = str(imagehash.average_hash(pil_img))
@@ -748,7 +701,8 @@ class ImageComparisonWorker(QRunnable):
         if self._ml_detector is not None:
             return
         try:
-            self._ml_detector = MLDuplicateDetector()
+            device = None if self.ml_device in (None, 'auto') else self.ml_device
+            self._ml_detector = MLDuplicateDetector(device=device)
             if not self._ml_detector.available:
                 logger.warning(
                     "ML similarity requested but unavailable: %s",

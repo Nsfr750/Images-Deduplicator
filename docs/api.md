@@ -24,6 +24,7 @@ worker = ImageComparisonWorker(
     use_file_size: bool = True,
     use_ml: bool = False,
     ml_threshold: float = 95.0,
+    ml_device: str = 'auto',
     progress_file: str | Path | None = None,
 )
 ```
@@ -39,6 +40,7 @@ worker = ImageComparisonWorker(
 | `use_file_size` | File size comparison as extra detection method |
 | `use_ml` | ML (ResNet embeddings) clustering; falls back to hashes |
 | `ml_threshold` | Cosine similarity threshold % for ML clustering |
+| `ml_device` | ML inference device — `auto`/cpu/cuda (default `auto`) |
 | `progress_file` | Checkpoint path (default `cache/scan_progress.bin`) |
 
 Public attributes:
@@ -65,16 +67,26 @@ image of each similarity group is the key; the rest are its duplicates.
 
 ### `HashCache`
 
-On-disk JSON cache of per-image hashes (`cache/image_hashes.json`, 7-day
-expiry, invalidated on file mtime).
+SQLite-backed cache of per-image hashes (`cache/image_hashes.db`, 7-day
+expiry, invalidated on file mtime). Lookups are indexed queries and
+writes are buffered then committed in one transaction — much faster than
+the former full-JSON rewrite on large datasets. A legacy
+`image_hashes.json` is imported automatically on first use.
 
 ```python
 cache = HashCache(cache_file: Path = CACHE_FILE)
 cache.get(file_path)          # -> {'phash','ahash','mtime','timestamp'} | None
 cache.set(file_path, phash, ahash)
-cache.save()                  # persist to disk
+cache.save()                  # flush buffered writes to the database
 cache.cleanup()               # drop expired entries
 ```
+
+### `SQLiteCache` — `script/cache_db.py`
+
+Generic SQLite key/value store backing `HashCache` and `EmbeddingCache`.
+`get(file_path)` validates mtime + expiry; `set(file_path, payload)`
+buffers writes; `save()` flushes with `executemany` in a single
+transaction; `cleanup()` deletes expired entries via indexed `DELETE`.
 
 ### `ProgressManager` / `ProgressData` / `ProgressState`
 
@@ -132,7 +144,7 @@ MLDuplicateDetector.cosine_similarity(a, b) -> float
 ```
 
 `EmbeddingCache` mirrors `HashCache` (`get`/`set`/`save`/`cleanup`) and
-persists embeddings to `cache/ml_embeddings.json`.
+persists embeddings to `cache/ml_embeddings.db`.
 
 ## Main Window — `script/UI.py`
 

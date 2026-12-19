@@ -398,6 +398,23 @@ class TestGetImageHashes:
         # Non-srgb images are normalized before hashing
         assert fake.colorspace == 'srgb'
 
+    def test_hashes_via_export_pixels_fast_path(self, worker):
+        """Fast path: raw pixel export skips the PNG round-trip."""
+        fake = FakeWandImage(width=10, height=10)
+        fake.transform = MagicMock()
+        fake.export_pixels = MagicMock(return_value=b'\x00' * (10 * 10 * 3))
+        fake.save = MagicMock(side_effect=AssertionError('PNG fallback used'))
+        with patch.object(workers, 'WandImage', return_value=fake), \
+             patch.object(sys.modules['PIL'].Image, 'frombytes',
+                          return_value=b'rgb-data') as frombytes, \
+             patch.object(workers.imagehash, 'phash', return_value='P'), \
+             patch.object(workers.imagehash, 'average_hash', return_value='A'):
+            phash, ahash = worker._get_image_hashes('img.jpg')
+        assert (phash, ahash) == ('P', 'A')
+        fake.transform.assert_called_once()
+        frombytes.assert_called_once()
+        fake.save.assert_not_called()
+
     def test_cache_hit_skips_wand(self, worker, image_files):
         worker.hash_cache.set(image_files['a.jpg'], 'CP', 'CA')
         hits_before = worker.metrics.cache_hits

@@ -49,6 +49,18 @@ def _import_ml_detector():
 ml_detector = _import_ml_detector()
 
 
+@pytest.fixture(autouse=True)
+def isolated_hash_cache(tmp_path, monkeypatch):
+    """Redirect the default hash cache to a temp file (same approach as
+    test_workers_wand — avoids touching tracked repo data)."""
+    real_hash_cache = workers.HashCache
+
+    def redirected(cache_file=None):
+        return real_hash_cache(cache_file or (tmp_path / 'image_hashes.json'))
+
+    monkeypatch.setattr(workers, 'HashCache', redirected)
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -290,9 +302,18 @@ class TestEmbeddingExtraction:
                 ml_detector, 'WandImage', side_effect=RuntimeError('boom')):
             assert detector.embedding_for('broken.jpg') is None
 
+    def _stub_inference(self, detector):
+        """Patch a detector so compute_embeddings runs without a model."""
+        detector.cache.get = lambda p: None
+        detector.cache.set = MagicMock()
+        detector._prepare_tensor = lambda p: object()
+        detector._embed_tensors = MagicMock(
+            side_effect=lambda tensors: [[1.0]] * len(tensors))
+        return detector._embed_tensors
+
     def test_compute_embeddings_progress_and_stop(self, detector):
         paths = [f'f{i}.jpg' for i in range(5)]
-        detector.embedding_for = lambda p: [1.0]
+        self._stub_inference(detector)
         calls = []
         result = detector.compute_embeddings(
             paths, progress=lambda d, t: calls.append((d, t)))
@@ -303,6 +324,31 @@ class TestEmbeddingExtraction:
         calls.clear()
         result = detector.compute_embeddings(paths, is_stopped=lambda: True)
         assert result == {}
+
+    def test_compute_embeddings_batches_inference(self, detector):
+        detector._embed_batch_size = 2
+        paths = [f'f{i}.jpg' for i in range(5)]
+        embed_mock = self._stub_inference(detector)
+        detector.compute_embeddings(paths)
+        # 5 tensors with batch size 2 -> flushes of 2, 2 and 1
+        assert [len(c.args[0]) for c in embed_mock.call_args_list] == [2, 2, 1]
+
+    def test_compute_embeddings_uses_cache(self, detector, tmp_path):
+        cached_file = tmp_path / 'cached.jpg'
+        cached_file.write_bytes(b'x')
+        cached_entry = [0.5, 0.5]
+        detector.cache.get = (
+            lambda p: cached_entry if p == str(cached_file) else None)
+        detector.cache.set = MagicMock()
+        detector._prepare_tensor = lambda p: object()
+        detector._embed_tensors = MagicMock(
+            side_effect=lambda tensors: [[1.0]] * len(tensors))
+
+        result = detector.compute_embeddings([str(cached_file), 'new.jpg'])
+        assert result[str(cached_file)] == cached_entry
+        assert result['new.jpg'] == [1.0]
+        # Only the cache miss went through the model
+        assert detector._embed_tensors.call_count == 1
 
 
 # ---------------------------------------------------------------------------

@@ -11,6 +11,25 @@ from pathlib import Path
 import psutil
 import subprocess
 
+def get_torch_version_info():
+    """Get PyTorch and CUDA availability.
+
+    Returns:
+        Tuple of (torch_version, gpu_status) as strings, or
+        (None, None) if torch is not installed.
+    """
+    try:
+        import torch
+        version = str(torch.__version__)
+        if torch.cuda.is_available():
+            gpu = str(torch.cuda.get_device_name(0))
+        else:
+            gpu = "not available"
+        return version, gpu
+    except Exception:
+        return None, None
+
+
 def get_wand_version_info():
     """Get Wand and ImageMagick versions.
 
@@ -230,6 +249,11 @@ class AboutDialog(QDialog):
             wand_version = wand_version or self.translate("not_installed")
             magick_version = magick_version or self.translate("not_installed")
 
+            # Get PyTorch / CUDA (GPU acceleration) info
+            torch_version, gpu_info = get_torch_version_info()
+            torch_version = torch_version or self.translate("not_installed")
+            gpu_info = gpu_info or self.translate("not_installed")
+
             return (
                 f"<table style='width:100%; color:#ffffff;'>"
                 f"<tr><td style='width:40%;'>{self.translate('operating_system')}:</td>"
@@ -242,6 +266,8 @@ class AboutDialog(QDialog):
                 f"<tr><td>PyQt:</td><td>{PYQT_VERSION_STR}</td></tr>"
                 f"<tr><td>Wand:</td><td>{wand_version}</td></tr>"
                 f"<tr><td>ImageMagick:</td><td>{magick_version}</td></tr>"
+                f"<tr><td>PyTorch:</td><td>{torch_version}</td></tr>"
+                f"<tr><td>GPU (CUDA):</td><td>{gpu_info}</td></tr>"
                 f"</table>"
             )
         except Exception as e:
