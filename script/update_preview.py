@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QLabel
 import os
 import time
 from script.logger import logger
+from script.translations import t
 
 def update_preview(ui, duplicates_list, original_preview, duplicate_preview, 
                   original_path_label, duplicate_path_label, lang='en') -> None:
@@ -75,7 +76,7 @@ def update_preview(ui, duplicates_list, original_preview, duplicate_preview,
                 if item_data is None:
                     logger.error("No data associated with selected item")
                     if hasattr(original_path_label, 'setText'):
-                        original_path_label.setText("Error: No image data")
+                        original_path_label.setText(t('preview_no_data', lang))
                     return
                     
                 # Convert to list/tuple if it's a single path
@@ -91,7 +92,7 @@ def update_preview(ui, duplicates_list, original_preview, duplicate_preview,
                         error_msg = f"Invalid path types - original: {type(original_path)}, duplicate: {type(duplicate_path)}"
                         logger.error(error_msg)
                         if hasattr(original_path_label, 'setText'):
-                            original_path_label.setText("Error: Invalid path types")
+                            original_path_label.setText(t('preview_invalid_paths', lang))
                         return
                     
                     logger.debug(f"Original path: {original_path}")
@@ -104,7 +105,9 @@ def update_preview(ui, duplicates_list, original_preview, duplicate_preview,
                     except Exception as preview_error:
                         logger.error(f"Failed to load original preview: {preview_error}", exc_info=True)
                         if hasattr(original_path_label, 'setText'):
-                            original_path_label.setText(f"Error: {str(preview_error)[:50]}...")
+                            original_path_label.setText(
+                                t('preview_error_detail', lang,
+                                  error=f"{str(preview_error)[:50]}..."))
                     
                     try:
                         if hasattr(ui, 'load_image_preview') and hasattr(duplicate_preview, 'setPixmap'):
@@ -112,23 +115,25 @@ def update_preview(ui, duplicates_list, original_preview, duplicate_preview,
                     except Exception as preview_error:
                         logger.error(f"Failed to load duplicate preview: {preview_error}", exc_info=True)
                         if hasattr(duplicate_path_label, 'setText'):
-                            duplicate_path_label.setText(f"Error: {str(preview_error)[:50]}...")
+                            duplicate_path_label.setText(
+                                t('preview_error_detail', lang,
+                                  error=f"{str(preview_error)[:50]}..."))
                     
                 else:
                     error_msg = f"Unexpected item data format: {type(item_data)}"
                     logger.error(error_msg)
                     if hasattr(original_path_label, 'setText'):
-                        original_path_label.setText("Error: Invalid data format")
-            
+                        original_path_label.setText(t('preview_invalid_format', lang))
+
             except Exception as data_error:
                 logger.error(f"Error processing item data: {data_error}", exc_info=True)
                 if hasattr(original_path_label, 'setText'):
-                    original_path_label.setText("Error: Could not load preview")
-        
+                    original_path_label.setText(t('preview_load_error', lang))
+
         except Exception as selection_error:
             logger.error(f"Error processing selection: {selection_error}", exc_info=True)
             if hasattr(original_path_label, 'setText'):
-                original_path_label.setText("Error: Invalid selection")
+                original_path_label.setText(t('preview_invalid_selection', lang))
             
     except Exception as e:
         error_msg = f"Unexpected error in update_preview: {e}"
@@ -140,7 +145,7 @@ def update_preview(ui, duplicates_list, original_preview, duplicate_preview,
             if hasattr(duplicate_preview, 'clear'):
                 duplicate_preview.clear()
             if hasattr(original_path_label, 'setText'):
-                original_path_label.setText("Error: Preview failed")
+                original_path_label.setText(t('preview_failed', lang))
             if hasattr(duplicate_path_label, 'clear'):
                 duplicate_path_label.clear()
         except Exception as clear_error:

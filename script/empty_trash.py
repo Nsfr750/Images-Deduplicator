@@ -41,7 +41,7 @@ def empty_system_trash(lang: str = 'en') -> Tuple[bool, str]:
         elif system == 'linux':
             return _empty_linux_trash(lang)
         else:
-            return False, t('error.unsupported_platform', lang, platform=system)
+            return False, t('empty_trash.unsupported_platform', lang, platform=system)
     except Exception as e:
         logger.error(f"Error emptying trash: {e}", exc_info=True)
         return False, str(e)

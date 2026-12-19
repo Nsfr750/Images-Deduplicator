@@ -211,16 +211,27 @@ class UI(QMainWindow):
         self.select_none_button = QPushButton(self.lang_manager.translate('select_none'))
         self.delete_selected_button = QPushButton(self.lang_manager.translate('delete_selected'))
         self.delete_all_button = QPushButton(self.lang_manager.translate('delete_all_duplicates'))
-        
+        self.exit_button = QPushButton(self.lang_manager.translate('exit'))
+
         # Style delete buttons differently
         self.delete_selected_button.setObjectName("deleteButton")
         self.delete_all_button.setObjectName("deleteButton")
-        
+
+        # Exit button — bottom right, red background with white text
+        self.exit_button.setStyleSheet(
+            "QPushButton { background-color: red; color: white; "
+            "font-weight: bold; padding: 6px 18px; border: none; "
+            "border-radius: 4px; }"
+            "QPushButton:hover { background-color: darkred; }"
+        )
+        self.exit_button.clicked.connect(self.close)
+
         buttons_layout.addWidget(self.select_all_button)
         buttons_layout.addWidget(self.select_none_button)
         buttons_layout.addStretch()
         buttons_layout.addWidget(self.delete_selected_button)
         buttons_layout.addWidget(self.delete_all_button)
+        buttons_layout.addWidget(self.exit_button)
         
         # --- Status Bar ---
         self.status_bar = QStatusBar()
@@ -375,7 +386,8 @@ class UI(QMainWindow):
             use_file_size=self.use_file_size_checkbox.isChecked(),
             use_ml=self.use_ml_checkbox.isChecked() and self.use_ml_checkbox.isEnabled(),
             ml_threshold=self.config.get('ml_threshold', 95.0),
-            ml_device=self.config.get('ml_device', 'auto')
+            ml_device=self.config.get('ml_device', 'auto'),
+            lang=self.lang
         )
         
         # Connect signals
@@ -875,7 +887,9 @@ class UI(QMainWindow):
             self.delete_selected_button.setText(self.lang_manager.translate('delete_selected'))
         if hasattr(self, 'delete_all_button'):
             self.delete_all_button.setText(self.lang_manager.translate('delete_all_duplicates'))
-        
+        if hasattr(self, 'exit_button'):
+            self.exit_button.setText(self.lang_manager.translate('exit'))
+
         # Update status bar
         if hasattr(self, 'status_bar') and not self.comparison_in_progress:
             self.status_bar.showMessage(self.lang_manager.translate('ready'))
@@ -1187,16 +1201,14 @@ class UI(QMainWindow):
                     QMessageBox.critical(
                         self,
                         self.lang_manager.translate('error'),
-                        self.lang_manager.translate('edit_menu.empry_trash_failed', error=message)
+                        self.lang_manager.translate('edit_menu.empty_trash_failed', error=message)
                     )
             
             except ImportError as e:
-                error_msg = (
-                    "Failed to import required modules.\n\n"
-                    "Please make sure all dependencies are installed.\n"
-                    f"Error: {str(e)}"
-                )
-                self.status_bar.showMessage("Module import error")
+                error_msg = self.lang_manager.translate(
+                    'module_import_error', error=str(e))
+                self.status_bar.showMessage(
+                    self.lang_manager.translate('module_import_error_short'))
                 self.logger.error(f"Module import error: {e}")
                 QMessageBox.critical(
                     self,
@@ -1210,7 +1222,7 @@ class UI(QMainWindow):
             QMessageBox.critical(
                 self,
                 self.lang_manager.translate('error'),
-                self.lang_manager.translate('edit_menu.empry_trash_failed', error=error_msg)
+                self.lang_manager.translate('edit_menu.empty_trash_failed', error=error_msg)
             )
     
     def undo_last_operation(self):
@@ -1484,30 +1496,33 @@ class UI(QMainWindow):
                 raise RuntimeError(f"Unsupported or corrupted image: {image_path.name}") from img_error
                 
         except FileNotFoundError as e:
-            error_msg = f"File not found: {e}"
-            self.logger.error(error_msg)
+            error_msg = self.lang_manager.translate(
+                'preview_file_not_found', error=str(e))
+            self.logger.error(f"File not found: {e}")
             if hasattr(path_label, 'setText'):
                 path_label.setText(error_msg)
             if hasattr(preview_widget, 'clear'):
                 preview_widget.clear()
-            
+
         except PermissionError as e:
-            error_msg = f"Permission denied: {e}"
-            self.logger.error(error_msg)
+            error_msg = self.lang_manager.translate(
+                'preview_permission_denied', error=str(e))
+            self.logger.error(f"Permission denied: {e}")
             if hasattr(path_label, 'setText'):
                 path_label.setText(error_msg)
-            
+
         except Exception as e:
-            error_msg = f"Error loading preview: {str(e)}"
-            self.logger.error(error_msg, exc_info=True)
+            self.logger.error(f"Error loading preview: {e}", exc_info=True)
             if hasattr(path_label, 'setText'):
-                path_label.setText("Error: Could not load preview")
-                
+                path_label.setText(
+                    self.lang_manager.translate('preview_load_error'))
+
             # Clear the preview widget
             if hasattr(preview_widget, 'clear'):
                 preview_widget.clear()
             elif hasattr(preview_widget, 'setText'):
-                preview_widget.setText("Preview not available")
+                preview_widget.setText(
+                    self.lang_manager.translate('preview_not_available'))
 
     def get_theme_stylesheet(self):
         """Return the stylesheet for the current theme."""

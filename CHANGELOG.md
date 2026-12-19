@@ -22,6 +22,11 @@
     (`ml_device` config: auto/cpu/cuda), batched in groups of 32 on GPU
     (8 on CPU)
 
+- **Exit Button**
+  - New "Exit" button at the bottom right of the main window (red
+    background, white text), closes the app through the normal
+    `closeEvent` cleanup path
+
 - **SQLite Caches**
   - `cache/image_hashes.json` and `cache/ml_embeddings.json` are now
     backed by SQLite databases (`.db` files) — indexed O(log n) lookups,
@@ -51,6 +56,21 @@
     registers the operation, including the backup path)
 - **About Dialog**
   - Added PyTorch version and CUDA GPU info to system information
+- **Translations**
+  - Added ~60 missing keys used by the code but absent from the
+    dictionaries (they were displayed as raw key names); completed the
+    Italian keyboard-shortcut help strings
+  - Fixed the duplicated Italian `edit_menu` dictionary (its
+    fully-qualified inner keys broke nested lookups and fell back to
+    English) and the missing © in the Italian copyright string
+  - `t()` now resolves dot-notation nested keys (as `translate()` does),
+    fixing the empty-trash messages that were shown untranslated
+  - Worker status/error messages and the Sponsor dialog are now
+    localized (the dialog was ignoring its `language_manager` argument)
+  - `image_dialog_preview.py` and `update_preview.py` now accept a
+    `lang` parameter and translate all UI strings
+  - Fixed misspelled keys in the code (`empry_trash_failed`,
+    `error.unsupported_platform`, `some_delection_failed`)
 
 ### 🧪 Tests
 

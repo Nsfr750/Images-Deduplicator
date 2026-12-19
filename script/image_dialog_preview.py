@@ -17,6 +17,7 @@ from wand.exceptions import WandException
 
 # Import the enhanced logger
 from script.logger import logger
+from script.translations import t
 
 class ImagePreviewWidget(QGraphicsView):
     """Custom widget for displaying and interacting with image previews."""
@@ -243,12 +244,14 @@ class ImagePreviewWidget(QGraphicsView):
 class ImagePreviewDialog(QDialog):
     """Dialog for displaying image previews with navigation controls."""
     
-    def __init__(self, image_paths: List[Union[str, Path]] = None, parent=None):
+    def __init__(self, image_paths: List[Union[str, Path]] = None, parent=None,
+                 lang: str = 'en'):
         try:
             super().__init__(parent)
             self.logger = logging.getLogger(__name__)
             self.logger.debug("Initializing ImagePreviewDialog")
-            
+            self.lang = lang
+
             # Initialize instance variables
             self.image_paths = []
             self.current_index = -1
@@ -258,7 +261,7 @@ class ImagePreviewDialog(QDialog):
             self._path_label = None
             
             # Set dialog properties
-            self.setWindowTitle("Image Preview")
+            self.setWindowTitle(t('image_preview', self.lang))
             self.setMinimumSize(800, 600)
             self.setWindowModality(Qt.WindowModality.ApplicationModal)
             self.setWindowFlags(
@@ -346,36 +349,36 @@ class ImagePreviewDialog(QDialog):
             nav_layout.setSpacing(5)
             
             # Previous button
-            prev_btn = QPushButton("Previous")
+            prev_btn = QPushButton(t('preview_previous', self.lang))
             prev_btn.clicked.connect(self.show_previous)
             self._nav_buttons['prev'] = prev_btn
             nav_layout.addWidget(prev_btn)
-            
+
             # Zoom out button
-            zoom_out_btn = QPushButton("Zoom Out")
+            zoom_out_btn = QPushButton(t('preview_zoom_out', self.lang))
             zoom_out_btn.clicked.connect(self._preview_widget.zoom_out)
             nav_layout.addWidget(zoom_out_btn)
-            
+
             # Fit to window button
-            fit_btn = QPushButton("Fit to Window")
+            fit_btn = QPushButton(t('preview_fit_window', self.lang))
             fit_btn.clicked.connect(self.fit_to_window)
             nav_layout.addWidget(fit_btn)
-            
+
             # Zoom in button
-            zoom_in_btn = QPushButton("Zoom In")
+            zoom_in_btn = QPushButton(t('preview_zoom_in', self.lang))
             zoom_in_btn.clicked.connect(self._preview_widget.zoom_in)
             nav_layout.addWidget(zoom_in_btn)
-            
+
             # Next button
-            next_btn = QPushButton("Next")
+            next_btn = QPushButton(t('preview_next', self.lang))
             next_btn.clicked.connect(self.show_next)
             self._nav_buttons['next'] = next_btn
             nav_layout.addWidget(next_btn)
-            
+
             main_layout.addLayout(nav_layout)
-            
+
             # Close button
-            close_btn = QPushButton("Close")
+            close_btn = QPushButton(t('close', self.lang))
             close_btn.clicked.connect(self.accept)
             close_btn.setDefault(True)
             
@@ -421,19 +424,27 @@ class ImagePreviewDialog(QDialog):
                         self.update_navigation_buttons()
                     else:
                         self.logger.error(f"Failed to load image: {image_path}")
-                        QMessageBox.critical(self, "Error", f"Failed to load image: {os.path.basename(image_path)}")
+                        QMessageBox.critical(
+                            self, t('error', self.lang),
+                            t('preview_failed_load', self.lang,
+                              file=os.path.basename(image_path)))
                         return False
-                    
+
                     return True
-                    
+
             except WandException as e:
                 self.logger.error(f"Wand error loading image {image_path}: {e}", exc_info=True)
-                QMessageBox.critical(self, "Error", f"Error loading image: {os.path.basename(image_path)}\n{e}")
+                QMessageBox.critical(
+                    self, t('error', self.lang),
+                    t('preview_error_loading', self.lang,
+                      file=os.path.basename(image_path), error=str(e)))
                 return False
-                
+
         except Exception as e:
             self.logger.error(f"Error loading image at index {index}: {e}", exc_info=True)
-            QMessageBox.critical(self, "Error", f"Unexpected error loading image: {e}")
+            QMessageBox.critical(
+                self, t('error', self.lang),
+                t('preview_error_unexpected', self.lang, error=str(e)))
             return False
             
         finally:
@@ -450,15 +461,19 @@ class ImagePreviewDialog(QDialog):
         """Update the window title with current image info."""
         if 0 <= self.current_index < len(self.image_paths):
             file_name = os.path.basename(self.image_paths[self.current_index])
-            self.setWindowTitle(f"Image Preview - {file_name} ({self.current_index + 1}/{len(self.image_paths)})")
-            
+            self.setWindowTitle(t('preview_title_format', self.lang,
+                                  file_name=file_name,
+                                  index=self.current_index + 1,
+                                  total=len(self.image_paths)))
+
             # Update title label with image info
             try:
                 with WandImage(filename=self.image_paths[self.current_index]) as img:
                     width, height = img.width, img.height
                     size_mb = os.path.getsize(self.image_paths[self.current_index]) / (1024 * 1024)
+                    img_format = img.format if hasattr(img, 'format') else t('unknown_format', self.lang)
                     self._title_label.setText(
-                        f"{file_name} • {width}×{height} • {size_mb:.2f} MB • {img.format if hasattr(img, 'format') else 'Unknown'}"
+                        f"{file_name} • {width}×{height} • {size_mb:.2f} MB • {img_format}"
                     )
             except Exception as e:
                 self.logger.warning(f"Could not get image info: {e}")
@@ -534,26 +549,28 @@ class ImagePreviewDialog(QDialog):
         super().timerEvent(event)
 
 
-def show_image_preview(image_paths: Union[str, Path, List[Union[str, Path]]], parent=None):
+def show_image_preview(image_paths: Union[str, Path, List[Union[str, Path]]],
+                       parent=None, lang: str = 'en'):
     """
     Show an image preview dialog in a way that's guaranteed to make it visible.
-    
+
     Args:
         image_paths: Single path or list of image paths to display
         parent: Parent widget
-        
+        lang: Language code for UI strings (default: 'en')
+
     Returns:
         Optional[ImagePreviewDialog]: The created dialog instance, or None if creation failed
     """
     try:
         logger.debug(f"show_image_preview called with paths: {image_paths}")
-        
+
         # Convert single path to list if needed
         if not isinstance(image_paths, (list, tuple)):
             image_paths = [image_paths]
-            
+
         # Create the dialog
-        dialog = ImagePreviewDialog(image_paths, parent)
+        dialog = ImagePreviewDialog(image_paths, parent, lang=lang)
         
         # Show the dialog and wait for it to be shown
         dialog.show()

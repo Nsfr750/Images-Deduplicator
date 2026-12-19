@@ -192,6 +192,7 @@ TRANSLATIONS = {
         'monero': 'Monero',
         'scan_to_donate_xmr': 'Scan to donate XMR',
         'qr_generation_failed': 'QR Code generation failed',
+        'qr_not_available': 'QR Code not available\n(requires qrcode and wand libraries)',
         'ways_to_support': 'Ways to Support',
         'other_ways_to_help': 'Other Ways to Help',
         'star_on_github': 'Star the project on',
@@ -249,6 +250,10 @@ TRANSLATIONS = {
         # Edit menu
         'edit_menu': {
             'undo': 'Undo',
+            'nothing_to_undo': 'Nothing to undo',
+            'undo_success': 'Undo completed',
+            'undo_failed': 'Failed to undo: {error}',
+            'emptying_trash': 'Emptying trash...',
             'empty_trash': 'Empty Trash',
             'confirm_empty_trash': 'Are you sure you want to empty the trash?',
             'empty_trash_success': 'Trash has been emptied successfully',
@@ -287,10 +292,88 @@ TRANSLATIONS = {
         'check_for_updates': 'Check for Updates',
         'view_logs': 'View Logs',
         'edit_menu.undo': 'Undo',
-        'some_delection_failed': 'Some delection Failed',
+        'some_deletions_failed': '{success} files deleted; {failed} could not be deleted.',
         'system_information': 'System Information',
         'search_subfolders': 'Search Subfolders',
-        
+
+        # Additional UI strings
+        'invalid_folder': 'Please select a valid folder.',
+        'no_items_selected': 'Please select at least one item.',
+        'no_duplicates': 'No Duplicates',
+        'no_duplicates_found': 'No duplicate files were found.',
+        'no_duplicates_found_message': 'No duplicate images were found in the selected folder.',
+        'no_duplicates_to_delete': 'There are no duplicates to delete.',
+        'no_filters_selected': 'Please select at least one log level filter.',
+        'no_log_to_save': 'There is no log to save.',
+        'no_release_notes': 'No release notes available.',
+        'no_updates_title': 'No Updates Available',
+        'no_updates_message': 'You are already running the latest version ({version}).',
+        'already_checked_today': 'You already checked for updates today.',
+        'update_error_title': 'Update Error',
+        'remind_later': 'Remind Me Later',
+        'new_version': 'New Version',
+        'scanning': 'Scanning...',
+        'scanning_images_progress': 'Scanning images... {progress}%',
+        'processing_duplicates': 'Processing duplicate groups...',
+        'scan_complete': 'Scan complete',
+        'deleting': 'Deleting',
+        'confirm': 'Confirm',
+        'failed_to_delete_files': 'Failed to delete {count} file(s).',
+        'error_during_bulk_delete': 'An error occurred while deleting files: {error}',
+        'error_updating_list': 'Error updating the duplicates list',
+        'error_updating_preview': 'Error updating the preview',
+        'error_loading_log': 'Error loading log: {error}',
+        'error_saving_log': 'Error saving log: {error}',
+        'error_loading_system_info': 'Error loading system information',
+        'error_saving_report': 'Error saving report: {error}',
+        'report_saved': 'Report saved to: {path}',
+        'image_preview': 'Image Preview',
+        'sponsor': 'Sponsor',
+        'save_log': 'Save Log',
+        'save_log_as': 'Save Log As',
+        'log_saved_successfully': 'Log saved successfully.',
+        'help_visit_website': 'Visit our website',
+        'settings.save_error': 'Error saving settings',
+
+        # Worker messages
+        'worker_no_images': 'No image files found in the specified directory.',
+        'worker_no_images_skipped': 'No image files found. {count} directories were skipped (access denied).',
+        'worker_no_size_candidates': 'No potential duplicates found (based on file size).',
+        'worker_found_groups': 'Found {count} groups of duplicate images.',
+        'worker_no_duplicates': 'No duplicate images found.',
+        'worker_dirs_skipped': ' ({count} directories were skipped — access denied)',
+        'worker_dir_not_found': 'Directory not found: {path}',
+        'worker_error': 'An error occurred: {error}',
+        'worker_error_access_denied': 'Access denied: {target}. Check folder permissions.',
+        'worker_error_network': 'Network drive is not accessible: {target}. Check the connection and try again.',
+        'worker_error_not_found': 'Folder not found: {target}',
+
+        # Preview and module errors
+        'module_import_error': 'Failed to import required modules.\n\nPlease make sure all dependencies are installed.\nError: {error}',
+        'module_import_error_short': 'Module import error',
+        'preview_file_not_found': 'File not found: {error}',
+        'preview_permission_denied': 'Permission denied: {error}',
+        'preview_load_error': 'Error: Could not load preview',
+        'preview_not_available': 'Preview not available',
+
+        # Image preview dialog
+        'preview_previous': 'Previous',
+        'preview_next': 'Next',
+        'preview_zoom_out': 'Zoom Out',
+        'preview_zoom_in': 'Zoom In',
+        'preview_fit_window': 'Fit to Window',
+        'preview_title_format': 'Image Preview - {file_name} ({index}/{total})',
+        'preview_failed_load': 'Failed to load image: {file}',
+        'preview_error_loading': 'Error loading image: {file}\n{error}',
+        'preview_error_unexpected': 'Unexpected error loading image: {error}',
+        'unknown_format': 'Unknown',
+        'preview_no_data': 'Error: No image data',
+        'preview_invalid_paths': 'Error: Invalid path types',
+        'preview_error_detail': 'Error: {error}',
+        'preview_invalid_format': 'Error: Invalid data format',
+        'preview_invalid_selection': 'Error: Invalid selection',
+        'preview_failed': 'Error: Preview failed',
+
         # Empty trash messages
         'empty_trash': {
             'success': {
@@ -361,7 +444,7 @@ TRANSLATIONS = {
         'app_name':'Image Deduplicator',
         'about_title': 'Informazioni su Image Deduplicator',
         'version': 'Versione: {version}',
-        'copyright': ' 2025 Nsfr750',
+        'copyright': '© 2025 Nsfr750',
         'license': 'Licenza: GPLv3',
         'about_description': 'Un potente strumento per trovare e gestire immagini duplicate nella tua collezione.',
         'system_info': 'Informazioni Sistema:',
@@ -448,10 +531,14 @@ TRANSLATIONS = {
         # Edit menu
         'edit_menu': {
             'undo': 'Annulla',
-            'empty_trash': 'Svuota Cestino',
-            'confirm_empty_trash': 'Sei sicuro di voler svuotare il cestino?',
-            'empty_trash_success': 'Il cestino è stato svuotato con successo',
-            'empty_trash_failed': 'Impossibile svuotare il cestino: {error}'
+            'nothing_to_undo': 'Nessuna operazione da annullare',
+            'undo_success': 'Annullamento completato',
+            'undo_failed': 'Errore durante l\'annullamento: {error}',
+            'emptying_trash': 'Svuotamento del cestino in corso...',
+            'empty_trash': 'Vuota Cestino',
+            'confirm_empty_trash': 'Sei sicuro di voler vuotare il cestino? Questa operazione eliminerà definitivamente tutti i file presenti nel cestino di sistema.',
+            'empty_trash_success': 'Cestino svuotato con successo',
+            'empty_trash_failed': 'Impossibile svuotare il cestino: {error}',
         },
         
         # Sponsor dialog
@@ -474,6 +561,7 @@ TRANSLATIONS = {
         'monero': 'Monero',
         'scan_to_donate_xmr': 'Scansiona per donare XMR',
         'qr_generation_failed': 'Generazione codice QR fallita',
+        'qr_not_available': 'Codice QR non disponibile\n(richiede le librerie qrcode e wand)',
         'ways_to_support': 'Modi per Supportare',
         'other_ways_to_help': 'Altri Modi per Aiutare',
         'star_on_github': 'Metti una stella al progetto su',
@@ -528,18 +616,6 @@ TRANSLATIONS = {
         'save': 'Salva',
         'cancel': 'Annulla',
         
-        # Edit menu
-        'edit_menu': {
-            'edit_menu.undo': 'Annulla',
-            'edit_menu.nothing_to_undo': 'Nessuna operazione da annullare',
-            'edit_menu.undo_success': 'Annullamento completato',
-            'edit_menu.undo_failed': 'Errore durante l\'annullamento: {error}',
-            'edit_menu.empty_trash_success': 'Cestino vuotato con successo',
-            'edit_menu.empty_trash': 'Vuota Cestino',
-            'edit_menu.confirm_empty_trash': 'Sei sicuro di voler vuotare il cestino? Questa operazione eliminerà definitivamente tutti i file presenti nel cestino di sistema.',
-            'edit_menu.empty_trash_failed': 'Impossibile vuotare il cestino: {error}',
-        },
-        
         # Update checker
         'update_available': 'Aggiornamento Disponibile',
         'new_version_available': 'È disponibile una nuova versione di Image Deduplicator!',
@@ -571,10 +647,100 @@ TRANSLATIONS = {
         'moved_to_trash': 'Spostato/i nel cestino',
         'check_for_updates': 'Controllo Aggiornamenti',
         'view_logs': 'Guarda Logs',
-        'some_delection_failed': 'Alcune cancellazioni non sono riuscite',
+        'edit_menu.undo': 'Annulla',
+        'some_deletions_failed': '{success} file eliminati; {failed} non eliminati.',
         'system_information': 'Informazioni Sistema',
         'search_subfolders': 'Ricerca Recursiva',
-        
+
+        # Keyboard shortcuts
+        'help_shortcuts': 'Scorciatoie da Tastiera',
+        'help_shortcut_next': 'Immagine successiva: Freccia Destra o Spazio',
+        'help_shortcut_prev': 'Immagine precedente: Freccia Sinistra o Backspace',
+        'help_shortcut_delete': 'Elimina selezionati: tasto Canc',
+        'help_shortcut_zoom': 'Zoom: rotellina del mouse o tasti +/-',
+        'help_shortcut_rotate': 'Ruota: tasto R',
+        'help_shortcut_select_all': 'Seleziona tutto: Ctrl+A',
+        'help_shortcut_deselect': 'Deseleziona tutto: Ctrl+D',
+        'help_shortcut_quit': 'Esci: tasto Esc',
+
+        # Additional UI strings
+        'invalid_folder': 'Seleziona una cartella valida.',
+        'no_items_selected': 'Seleziona almeno un elemento.',
+        'no_duplicates': 'Nessun Duplicato',
+        'no_duplicates_found': 'Nessun file duplicato trovato.',
+        'no_duplicates_found_message': 'Nessuna immagine duplicata trovata nella cartella selezionata.',
+        'no_duplicates_to_delete': 'Non ci sono duplicati da eliminare.',
+        'no_filters_selected': 'Seleziona almeno un filtro di livello log.',
+        'no_log_to_save': 'Nessun log da salvare.',
+        'no_release_notes': 'Nessuna nota di rilascio disponibile.',
+        'no_updates_title': 'Nessun Aggiornamento Disponibile',
+        'no_updates_message': 'Stai già utilizzando l\'ultima versione ({version}).',
+        'already_checked_today': 'Hai già controllato gli aggiornamenti oggi.',
+        'update_error_title': 'Errore Aggiornamento',
+        'remind_later': 'Ricordamelo più tardi',
+        'new_version': 'Nuova versione',
+        'scanning': 'Scansione in corso...',
+        'scanning_images_progress': 'Scansione immagini... {progress}%',
+        'processing_duplicates': 'Elaborazione dei gruppi di duplicati...',
+        'scan_complete': 'Scansione completata',
+        'deleting': 'Eliminazione',
+        'confirm': 'Conferma',
+        'failed_to_delete_files': 'Impossibile eliminare {count} file.',
+        'error_during_bulk_delete': 'Errore durante l\'eliminazione dei file: {error}',
+        'error_updating_list': 'Errore durante l\'aggiornamento dell\'elenco dei duplicati',
+        'error_updating_preview': 'Errore durante l\'aggiornamento dell\'anteprima',
+        'error_loading_log': 'Errore durante il caricamento del log: {error}',
+        'error_saving_log': 'Errore durante il salvataggio del log: {error}',
+        'error_loading_system_info': 'Errore durante il caricamento delle informazioni di sistema',
+        'error_saving_report': 'Errore durante il salvataggio del report: {error}',
+        'report_saved': 'Report salvato in: {path}',
+        'image_preview': 'Anteprima Immagine',
+        'sponsor': 'Sponsor',
+        'save_log': 'Salva Log',
+        'save_log_as': 'Salva Log Come',
+        'log_saved_successfully': 'Log salvato con successo.',
+        'help_visit_website': 'Visita il nostro sito web',
+        'settings.save_error': 'Errore durante il salvataggio delle impostazioni',
+
+        # Worker messages
+        'worker_no_images': 'Nessun file immagine trovato nella directory specificata.',
+        'worker_no_images_skipped': 'Nessun file immagine trovato. {count} directory sono state saltate (accesso negato).',
+        'worker_no_size_candidates': 'Nessun potenziale duplicato trovato (in base alla dimensione del file).',
+        'worker_found_groups': 'Trovati {count} gruppi di immagini duplicate.',
+        'worker_no_duplicates': 'Nessuna immagine duplicata trovata.',
+        'worker_dirs_skipped': ' ({count} directory sono state saltate — accesso negato)',
+        'worker_dir_not_found': 'Directory non trovata: {path}',
+        'worker_error': 'Si è verificato un errore: {error}',
+        'worker_error_access_denied': 'Accesso negato: {target}. Controlla i permessi della cartella.',
+        'worker_error_network': 'Unità di rete non accessibile: {target}. Controlla la connessione e riprova.',
+        'worker_error_not_found': 'Cartella non trovata: {target}',
+
+        # Preview and module errors
+        'module_import_error': 'Impossibile importare i moduli richiesti.\n\nAssicurati che tutte le dipendenze siano installate.\nErrore: {error}',
+        'module_import_error_short': 'Errore di importazione del modulo',
+        'preview_file_not_found': 'File non trovato: {error}',
+        'preview_permission_denied': 'Permesso negato: {error}',
+        'preview_load_error': 'Errore: impossibile caricare l\'anteprima',
+        'preview_not_available': 'Anteprima non disponibile',
+
+        # Image preview dialog
+        'preview_previous': 'Precedente',
+        'preview_next': 'Successiva',
+        'preview_zoom_out': 'Riduci',
+        'preview_zoom_in': 'Ingrandisci',
+        'preview_fit_window': 'Adatta alla Finestra',
+        'preview_title_format': 'Anteprima Immagine - {file_name} ({index}/{total})',
+        'preview_failed_load': 'Impossibile caricare l\'immagine: {file}',
+        'preview_error_loading': 'Errore durante il caricamento dell\'immagine: {file}\n{error}',
+        'preview_error_unexpected': 'Errore imprevisto durante il caricamento dell\'immagine: {error}',
+        'unknown_format': 'Sconosciuto',
+        'preview_no_data': 'Errore: nessun dato immagine',
+        'preview_invalid_paths': 'Errore: tipi di percorso non validi',
+        'preview_error_detail': 'Errore: {error}',
+        'preview_invalid_format': 'Errore: formato dati non valido',
+        'preview_invalid_selection': 'Errore: selezione non valida',
+        'preview_failed': 'Errore: caricamento anteprima fallito',
+
         # Empty trash messages
         'empty_trash': {
             'success': {
@@ -609,11 +775,27 @@ def t(key: str, lang_code: str = 'en', **kwargs) -> str:
         str: The translated string or the key if not found
     """
     try:
-        translation = TRANSLATIONS.get(lang_code, {}).get(key, 
-                     TRANSLATIONS.get('en', {}).get(key, key))
+        def get_nested(d, keys):
+            """Resolve dot-notation keys against nested dictionaries."""
+            for k in keys.split('.'):
+                if not isinstance(d, dict):
+                    return None
+                d = d.get(k)
+            return d
+
+        lang_dict = TRANSLATIONS.get(lang_code, {})
+        translation = get_nested(lang_dict, key) or lang_dict.get(key, '')
+
+        if not translation and lang_code != 'en':
+            en_dict = TRANSLATIONS.get('en', {})
+            translation = get_nested(en_dict, key) or en_dict.get(key, '')
+
         if isinstance(translation, str) and kwargs:
-            return translation.format(**kwargs)
-        return translation
+            try:
+                return translation.format(**kwargs)
+            except (KeyError, ValueError):
+                return translation
+        return translation or key
     except Exception as e:
         print(f"Translation error for key '{key}': {e}")
         return key

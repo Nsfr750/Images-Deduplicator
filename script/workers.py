@@ -162,6 +162,7 @@ from PyQt6.QtCore import QRunnable, QObject, pyqtSignal, pyqtSlot
 
 # Import logger from our centralized module
 from script.logger import logger
+from script.translations import t
 from script.cache_db import SQLiteCache
 from script.ml_detector import (
     DEFAULT_ML_THRESHOLD, MAX_ML_FILES, MLDuplicateDetector,
@@ -346,6 +347,7 @@ class ImageComparisonWorker(QRunnable):
                  use_ml: bool = False,
                  ml_threshold: float = DEFAULT_ML_THRESHOLD,
                  ml_device: str = 'auto',
+                 lang: str = 'en',
                  progress_file: Optional[Union[str, Path]] = None):
         """Initialize the image comparison worker.
 
@@ -367,6 +369,7 @@ class ImageComparisonWorker(QRunnable):
             ml_device: Compute device for ML inference — 'auto' uses CUDA
                 when a compatible GPU is available, otherwise CPU
                 (default: 'auto')
+            lang: Language code for user-facing messages (default: 'en')
             progress_file: Path to the file where scan progress is saved for
                 resuming interrupted operations (default: cache/scan_progress.bin)
         """
@@ -381,6 +384,7 @@ class ImageComparisonWorker(QRunnable):
         self.use_ml = use_ml
         self.ml_threshold = ml_threshold
         self.ml_device = ml_device
+        self.lang = lang
         self.signals = WorkerSignals()
         self.is_running = True
         self._stop_requested = False
@@ -426,13 +430,13 @@ class ImageComparisonWorker(QRunnable):
         target = path or getattr(err, 'filename', None) or self.folder
         winerror = getattr(err, 'winerror', None)
         if isinstance(err, PermissionError) or err.errno in (errno.EACCES, errno.EPERM):
-            return f"Access denied: {target}. Check folder permissions."
+            return t('worker_error_access_denied', self.lang, target=target)
         if winerror in (53, 67, 1231) or err.errno in (
             errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ENETDOWN,
         ):
-            return f"Network drive is not accessible: {target}. Check the connection and try again."
+            return t('worker_error_network', self.lang, target=target)
         if isinstance(err, FileNotFoundError) or err.errno == errno.ENOENT:
-            return f"Folder not found: {target}"
+            return t('worker_error_not_found', self.lang, target=target)
         return str(err)
 
     def _check_folder_access(self) -> Optional[str]:
@@ -944,7 +948,8 @@ class ImageComparisonWorker(QRunnable):
         run_started = time.monotonic()
         try:
             if not os.path.isdir(self.folder):
-                self.signals.error.emit(f"Directory not found: {self.folder}")
+                self.signals.error.emit(
+                    t('worker_dir_not_found', self.lang, path=self.folder))
                 return
 
             # Early accessibility probe — catches offline network drives and
@@ -961,10 +966,10 @@ class ImageComparisonWorker(QRunnable):
             self.metrics.total_files = len(image_files)
             if not image_files:
                 if self.metrics.inaccessible_dirs:
-                    msg = (f"No image files found. {self.metrics.inaccessible_dirs} "
-                           "directories were skipped (access denied).")
+                    msg = t('worker_no_images_skipped', self.lang,
+                            count=self.metrics.inaccessible_dirs)
                 else:
-                    msg = "No image files found in the specified directory."
+                    msg = t('worker_no_images', self.lang)
                 self.signals.finished.emit(msg, {})
                 return
 
@@ -985,7 +990,8 @@ class ImageComparisonWorker(QRunnable):
 
             if not potential_duplicates:
                 self.progress_manager.clear_progress()
-                self.signals.finished.emit("No potential duplicates found (based on file size).", {})
+                self.signals.finished.emit(
+                    t('worker_no_size_candidates', self.lang), {})
                 return
 
             # Update progress
@@ -1100,17 +1106,17 @@ class ImageComparisonWorker(QRunnable):
             self.signals.progress.emit(100)
 
             if duplicates:
-                msg = f"Found {len(duplicates)} groups of duplicate images."
+                msg = t('worker_found_groups', self.lang, count=len(duplicates))
             else:
-                msg = "No duplicate images found."
+                msg = t('worker_no_duplicates', self.lang)
             if self.metrics.inaccessible_dirs:
-                msg += (f" ({self.metrics.inaccessible_dirs} directories "
-                        "were skipped — access denied)")
+                msg += t('worker_dirs_skipped', self.lang,
+                         count=self.metrics.inaccessible_dirs)
 
             self.signals.finished.emit(msg, duplicates)
 
         except Exception as e:
             logger.error(f"Error in image comparison: {e}", exc_info=True)
-            self.signals.error.emit(f"An error occurred: {str(e)}")
+            self.signals.error.emit(t('worker_error', self.lang, error=str(e)))
         finally:
             self.is_running = False
