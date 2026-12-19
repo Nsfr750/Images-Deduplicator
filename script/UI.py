@@ -347,6 +347,7 @@ class UI(QMainWindow):
         
         if folder:
             self.folder_entry.setText(folder)
+            self.logger.info(f"Folder selected: {folder}")
     
     def compare_images(self):
         """Start the image comparison process."""
@@ -358,6 +359,13 @@ class UI(QMainWindow):
             
         # Use the default similarity threshold from config
         similarity = self.similarity_threshold
+        self.logger.info(
+            f"Starting comparison on '{folder}' "
+            f"(recursive={self.recursive_checkbox.isChecked()}, "
+            f"threshold={similarity}%, "
+            f"file_size={self.use_file_size_checkbox.isChecked()}, "
+            f"ml={self.use_ml_checkbox.isChecked() and self.use_ml_checkbox.isEnabled()})"
+        )
         
         # Clear previous results
         self.duplicates_list.clear()
@@ -609,9 +617,11 @@ class UI(QMainWindow):
             self.lang_manager.translate('confirm_delete_selected', count=len(selected_paths)),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
-        
+
         if confirm != QMessageBox.StandardButton.Yes:
             return
+
+        self.logger.info(f"Deleting {len(selected_paths)} selected files")
 
         # Process deletions with undo support
         failed_deletions = []
@@ -630,6 +640,10 @@ class UI(QMainWindow):
                 failed_deletions.append(file_path)
         
         # Show result message
+        self.logger.info(
+            f"Delete selected finished: {len(selected_paths) - len(failed_deletions)} "
+            f"moved to trash, {len(failed_deletions)} failed"
+        )
         if failed_deletions:
             QMessageBox.warning(
                 self,
@@ -674,9 +688,11 @@ class UI(QMainWindow):
             self.lang_manager.translate('confirm_delete_all_duplicates', count=total_duplicates),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
-        
+
         if confirm != QMessageBox.StandardButton.Yes:
             return
+
+        self.logger.info(f"Deleting all {total_duplicates} duplicate files")
 
         # Process deletions with undo support
         failed_deletions = []
@@ -731,8 +747,12 @@ class UI(QMainWindow):
         finally:
             progress.close()
             self.set_ui_enabled(True)
-        
+
         # Show result message
+        self.logger.info(
+            f"Delete all finished: {deleted_count} moved to trash, "
+            f"{len(failed_deletions)} failed"
+        )
         if failed_deletions:
             QMessageBox.warning(
                 self,
@@ -1173,7 +1193,9 @@ class UI(QMainWindow):
             
             if reply == QMessageBox.StandardButton.No:
                 return
-                
+
+            self.logger.info("Emptying system trash")
+
             # Show progress in status bar
             self.status_bar.showMessage(self.lang_manager.translate('edit_menu.emptying_trash'))
             QApplication.processEvents()  # Update UI

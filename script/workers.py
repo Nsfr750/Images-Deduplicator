@@ -946,6 +946,13 @@ class ImageComparisonWorker(QRunnable):
     def run(self) -> None:
         """Main processing function that runs in a separate thread."""
         run_started = time.monotonic()
+        logger.info(
+            f"Starting comparison: folder={self.folder}, recursive={self.recursive}, "
+            f"threshold={self.similarity_threshold}%, batch_size={self.batch_size}, "
+            f"use_file_size={self.use_file_size}, use_ml={self.use_ml} "
+            f"(ml_threshold={self.ml_threshold}%, ml_device={self.ml_device}), "
+            f"workers={MAX_WORKERS}"
+        )
         try:
             if not os.path.isdir(self.folder):
                 self.signals.error.emit(
@@ -964,6 +971,11 @@ class ImageComparisonWorker(QRunnable):
             image_files = self._get_image_files(self.folder)
             self.metrics.scan_time_seconds = time.monotonic() - scan_started
             self.metrics.total_files = len(image_files)
+            logger.info(
+                f"Directory scan: {len(image_files)} image files found in "
+                f"{self.metrics.scan_time_seconds:.2f}s "
+                f"({self.metrics.inaccessible_dirs} inaccessible dirs)"
+            )
             if not image_files:
                 if self.metrics.inaccessible_dirs:
                     msg = t('worker_no_images_skipped', self.lang,
@@ -987,6 +999,11 @@ class ImageComparisonWorker(QRunnable):
                 potential_duplicates = list(image_files)
 
             self.metrics.size_filtered_files = len(potential_duplicates)
+            if self.use_file_size:
+                logger.info(
+                    f"Size pre-filter: {len(potential_duplicates)}/{total_files} "
+                    f"candidates share a file size"
+                )
 
             if not potential_duplicates:
                 self.progress_manager.clear_progress()
@@ -1082,6 +1099,13 @@ class ImageComparisonWorker(QRunnable):
                 return
 
             self.metrics.hash_time_seconds = time.monotonic() - hash_started
+            logger.info(
+                f"Hashing stage: {self.metrics.hashed_files} files hashed in "
+                f"{self.metrics.hash_time_seconds:.2f}s "
+                f"({self.metrics.cache_hits} cache hits, "
+                f"{self.metrics.cache_misses} misses, "
+                f"{self.metrics.errors} errors)"
+            )
 
             # Optional ML similarity stage — computes neural network
             # embeddings for the candidate files; fails soft when the
@@ -1091,7 +1115,13 @@ class ImageComparisonWorker(QRunnable):
 
             # Process duplicates
             logger.info("Processing duplicate groups...")
+            cluster_started = time.monotonic()
             duplicates = self._process_duplicates(all_hashes)
+            logger.info(
+                f"Clustering: {len(duplicates)} duplicate groups built from "
+                f"{len(all_hashes)} distinct hashes in "
+                f"{time.monotonic() - cluster_started:.2f}s"
+            )
 
             # Save cache
             self.hash_cache.save()

@@ -71,12 +71,28 @@
     `lang` parameter and translate all UI strings
   - Fixed misspelled keys in the code (`empry_trash_failed`,
     `error.unsupported_platform`, `some_delection_failed`)
+- **Error Messages**
+  - Key user-facing messages now include actionable hints (invalid
+    folder, update check, save failures, delete failures, empty results)
+- **Logging**
+  - Stage-level logging in the comparison pipeline (scan, size
+    pre-filter, hashing, ML embeddings, clustering) with timings and
+    cache statistics; logged user actions (folder selection, compare
+    start, deletes, trash emptying)
 
 ### 🧪 Tests
 
 - New `tests/test_ml_detector.py`: 54 tests covering ML availability
   detection, embedding cache, similarity math, worker ML integration and
   the extended format set
+- New `tests/test_ui.py`: automated UI tests (pytest-qt) for the main
+  window — widget texts, Exit button, live language switching,
+  browse/compare flows and button states
+- New `tests/test_benchmarks.py`: performance benchmarks for the SQLite
+  cache, size grouping, hash clustering, progress persistence and
+  extension lookup (`pytest -m benchmark -s`)
+- Coverage reporting configured (`pytest.ini` + `.coveragerc`):
+  `pytest --cov=script --cov-report=term-missing --cov-report=html`
 
 ## Version 1.8.0 (2026-11-27)
 

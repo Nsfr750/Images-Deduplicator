@@ -11,6 +11,13 @@
 - [x] Migrated caches to SQLite for large datasets (indexed lookups)
 - [x] Fixed double-recorded undo operations when deleting files
 - [x] Added tests for ML detection, SQLite cache and extended formats
+- [x] Fixed untranslated/missing UI strings (en/it audit + sponsor dialog)
+- [x] Added Exit button at the bottom right of the main window
+- [x] Improved error messages with actionable hints
+- [x] Added detailed stage-level logging for troubleshooting
+- [x] Added performance benchmarks (tests/test_benchmarks.py)
+- [x] Added test coverage reporting (pytest.ini + .coveragerc)
+- [x] Implemented automated UI testing (tests/test_ui.py)
 - [x] Bumped version to 1.9.0
 
 ## Version 1.8.0 (2026-11-27)
@@ -110,9 +117,9 @@
 
 - [x] Add unit tests for core functionality
 - [x] Add integration tests for the GUI
-- [ ] Add performance benchmarks
-- [ ] Add test coverage reporting
-- [ ] Implement automated UI testing
+- [x] Add performance benchmarks
+- [x] Add test coverage reporting
+- [x] Implement automated UI testing
 
 ## Bug Fixes & Improvements
 
@@ -127,8 +134,8 @@
 - [x] Improve handling of temporary files
 - [x] Add widget safety checks
 - [x] Fix PyQt6 sip module import issue
-- [ ] Improve error messages for better user feedback
-- [ ] Add more detailed logging for troubleshooting
+- [x] Improve error messages for better user feedback
+- [x] Add more detailed logging for troubleshooting
 
 ## Completed in v1.5.1
 

@@ -164,6 +164,31 @@ sudo apt-get install -y libmagickwand-dev
 - Enable "Preserve Metadata" only when needed — it slows down processing
 - Close memory-intensive applications when processing many images
 
+## Development
+
+### Running Tests
+
+```bash
+# Full suite (includes UI and benchmark tests)
+pytest
+
+# Fast run without benchmarks or UI tests
+pytest -m "not benchmark and not ui"
+
+# Only benchmarks (prints timing summaries)
+pytest -m benchmark -v -s
+
+# Only automated UI tests (pytest-qt)
+pytest -m ui -v
+```
+
+### Coverage Report
+
+```bash
+pytest --cov=script --cov-report=term-missing --cov-report=html
+# HTML report in htmlcov/index.html
+```
+
 ## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
