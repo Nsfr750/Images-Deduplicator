@@ -79,6 +79,21 @@
     pre-filter, hashing, ML embeddings, clustering) with timings and
     cache statistics; logged user actions (folder selection, compare
     start, deletes, trash emptying)
+- **Setup Scripts**
+  - `build_config.py` crashed on import (`datetime` not imported) and
+    reported version 1.7.0; `code_signing.json`/`code_signing.py` and
+    `installer.nsi` updated to 1.9.0
+  - `setup.py` resolved `version.py` from a nonexistent path and is
+    fixed; added the `ml` extra (torch/torchvision)
+  - `firma.bat` now signs `Image-Deduplicator_1.9.0.exe` (matching
+    `comp.bat` output) with fallback to the unversioned name
+  - NSIS: `README.txt` uninstall entry fixed to `README.md`; file
+    associations now create a ProgId for every extension (previously
+    only `.jpg`, so "Open with" was broken for the rest) and cover the
+    new v1.9.0 formats (HEIC/HEIF, AVIF, JXL, JP2, ICO, TGA, DDS, PCX)
+  - `code_signing.py` no longer writes str to a binary tempfile
+  - Nuitka builds now exclude torch/torchvision (optional dependency,
+    ~2.5 GB; the app falls back to hash clustering)
 
 ### 🧪 Tests
 
