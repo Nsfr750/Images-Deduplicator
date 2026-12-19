@@ -4,8 +4,8 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.8.x   | :white_check_mark: |
-| < 1.8   | :x:                |
+| 1.9.x   | :white_check_mark: |
+| < 1.9   | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -28,8 +28,13 @@ our progress.
 
 ### Data Protection
 
-- Image hashes are stored locally in the cache directory
-- No image data is transmitted over the network
+- Image hashes and ML embeddings are stored locally in the cache
+  directory (SQLite databases, never uploaded anywhere)
+- No image data is transmitted over the network; ML inference runs
+  fully offline via PyTorch
+- The only network access is the optional update check against the
+  GitHub releases page and the one-time download of PyTorch model
+  weights (~45 MB) the first time ML detection is enabled
 - Temporary files are securely deleted after processing
 
 ### File Operations
@@ -42,6 +47,8 @@ our progress.
 
 - All third-party dependencies are regularly updated
 - Dependencies are verified for known vulnerabilities
+- PyTorch/torchvision is an optional dependency used only for ML
+  duplicate detection; the application works fully without it
 
 ## Best Practices
 
@@ -63,10 +70,14 @@ our progress.
 ## Security Features
 
 - **Signed Releases**: Windows executables are signed with the Tuxxle
-  code-signing certificate
+  code-signing certificate (SHA-256, DigiCert timestamped)
 
 - **Safe Deletion**: Files are moved to the system trash via `send2trash`,
   not permanently deleted
+
+- **Local-Only Processing**: all analysis (hashing, clustering, ML
+  embeddings) happens on the local machine; no telemetry or remote
+  image upload of any kind
 
 - **Progress Saving**: Progress is saved securely and can be resumed
 
