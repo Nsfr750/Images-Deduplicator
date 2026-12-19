@@ -1,5 +1,45 @@
 # Changelog
 
+## Version 1.9.0 (2026-12-19)
+
+### 🚀 Added
+
+- **Machine Learning Similarity Detection**
+  - Optional duplicate detection powered by PyTorch: a pre-trained
+    ResNet-18 extracts a 512-dim embedding per image and files are
+    clustered by cosine similarity (`ml_threshold`, default 95%)
+  - Images are decoded through Wand/ImageMagick, so ML detection works
+    with every supported format, including RAW
+  - New `script/ml_detector.py` module with `MLDuplicateDetector`,
+    `EmbeddingCache` and `is_ml_available()`
+  - Embeddings are cached in `cache/ml_embeddings.json` (mtime +
+    7-day expiry, same policy as the hash cache)
+  - New UI toggle "Use ML similarity (requires PyTorch)"; the option is
+    disabled automatically when torch/torchvision are not installed
+  - Files that cannot be embedded still fall back to hash clustering;
+    without torch the whole scan falls back transparently
+
+- **More Image Formats**
+  - Modern: HEIC/HEIF, AVIF, JPEG XL, JPEG 2000 (JP2/J2K), JXR
+  - HDR: EXR, HDR
+  - Camera RAW: CR2, CR3, NEF, ARW, DNG, ORF, RW2, PEF, RAF, SRW
+  - Other: ICO, TGA, DDS, PCX
+  - Vector (rasterized by ImageMagick): SVG, EPS, WMF, EMF
+  - Some formats require the corresponding ImageMagick delegates
+
+### 🐛 Fixed
+
+- **Undo Operations**
+  - `delete_selected` and `delete_all_duplicates` no longer record each
+    deleted file twice in the undo stack (`move_to_trash` already
+    registers the operation, including the backup path)
+
+### 🧪 Tests
+
+- New `tests/test_ml_detector.py`: 54 tests covering ML availability
+  detection, embedding cache, similarity math, worker ML integration and
+  the extended format set
+
 ## Version 1.8.0 (2026-11-27)
 
 ### 🚀 Added

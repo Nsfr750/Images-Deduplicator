@@ -22,6 +22,8 @@ worker = ImageComparisonWorker(
     preserve_metadata: bool = True,
     batch_size: int = 50,
     use_file_size: bool = True,
+    use_ml: bool = False,
+    ml_threshold: float = 95.0,
     progress_file: str | Path | None = None,
 )
 ```
@@ -35,6 +37,8 @@ worker = ImageComparisonWorker(
 | `preserve_metadata` | Copy metadata from duplicates onto the best image |
 | `batch_size` | Images per processing batch (1–200) |
 | `use_file_size` | File size comparison as extra detection method |
+| `use_ml` | ML (ResNet embeddings) clustering; falls back to hashes |
+| `ml_threshold` | Cosine similarity threshold % for ML clustering |
 | `progress_file` | Checkpoint path (default `cache/scan_progress.bin`) |
 
 Public attributes:
@@ -92,9 +96,9 @@ pm.clear_progress() -> bool
 ### `ComparisonMetrics`
 
 Per-run performance counters: `total_files`, `size_filtered_files`,
-`hashed_files`, `cache_hits`, `cache_misses`, `errors`, `inaccessible_dirs`,
-`scan_time_seconds`, `hash_time_seconds`, `total_time_seconds`,
-`files_per_second`, `to_dict()`.
+`hashed_files`, `ml_embeddings`, `cache_hits`, `cache_misses`, `errors`,
+`inaccessible_dirs`, `scan_time_seconds`, `hash_time_seconds`,
+`total_time_seconds`, `files_per_second`, `to_dict()`.
 
 ### `ImageMetadata`
 
@@ -104,6 +108,31 @@ Static helpers for metadata via Wand:
   EXIF entries and format-specific fields; `{}` on failure
 - `apply_metadata(image_path, metadata) -> bool` — write metadata back
   through ImageMagick
+
+## ML Detection — `script/ml_detector.py`
+
+Optional PyTorch-based similarity detection (see `docs/ML.md`). All entry
+points degrade gracefully when `torch`/`torchvision` are not installed.
+
+```python
+is_ml_available() -> bool
+
+detector = MLDuplicateDetector(
+    cache_file: Path | None = None,
+    device: str | None = None,
+    autoload: bool = True,
+)
+detector.available                                # model loaded successfully
+detector.init_error                               # failure reason, if any
+detector.embedding_for(path) -> list[float] | None
+detector.compute_embeddings(paths, progress=None, is_stopped=None)
+detector.similar_pairs(embeddings, threshold_pct) -> list[(path, path)]
+detector.cluster_files(embeddings, threshold_pct) -> list[list[path]]
+MLDuplicateDetector.cosine_similarity(a, b) -> float
+```
+
+`EmbeddingCache` mirrors `HashCache` (`get`/`set`/`save`/`cleanup`) and
+persists embeddings to `cache/ml_embeddings.json`.
 
 ## Main Window — `script/UI.py`
 

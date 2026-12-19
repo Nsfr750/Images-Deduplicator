@@ -1,5 +1,15 @@
 # TO DO List
 
+## Version 1.9.0 (2026-12-19)
+
+- [x] Added machine learning for better duplicate detection (PyTorch)
+- [x] Added ML similarity option in the UI with graceful hash fallback
+- [x] Added embedding cache for faster subsequent ML scans
+- [x] Added support for more image formats (RAW, HEIC, AVIF, JXL, vectors)
+- [x] Fixed double-recorded undo operations when deleting files
+- [x] Added tests for ML detection and extended formats
+- [x] Bumped version to 1.9.0
+
 ## Version 1.8.0 (2026-11-27)
 
 - [x] Added file size comparison as an additional duplicate detection method
@@ -103,12 +113,6 @@
 - [ ] Add performance benchmarks
 - [ ] Add test coverage reporting
 - [ ] Implement automated UI testing
-
-## Future Enhancements
-
-- [ ] Add machine learning for better duplicate detection
-- [ ] Implement machine learning for better duplicate detection
-- [ ] Add support for more image formats
 
 ## Bug Fixes & Improvements
 

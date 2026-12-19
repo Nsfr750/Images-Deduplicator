@@ -27,41 +27,36 @@ A powerful desktop application for finding and managing duplicate images
 in your folders using perceptual hashing technology. Built with PyQt6 and
 Wand (ImageMagick) for robust image processing across multiple formats.
 
-## Latest Improvements (v1.8.0)
+## Latest Improvements (v1.9.0)
 
 ### 🚀 New Features
 
-- **File Size Comparison**
-  - Optional, additional duplicate detection method with a UI toggle
-  - Size-based pre-filtering skips most hashing work on large collections
+- **Machine Learning Similarity Detection**
+  - Optional PyTorch-based detection using ResNet-18 embeddings and
+    cosine similarity — catches duplicates that hashing misses
+  - UI toggle with automatic fallback when torch is not installed
+  - Embedding cache for faster subsequent scans
 
-- **Batch Processing**
-  - Image collections processed in sequential batches for lower memory usage
-
-- **Progress Saving & Resuming**
-  - Long scans checkpoint progress and resume automatically after interruption
-
-- **Performance Metrics**
-  - Per-run metrics: file counts, cache hits/misses, timings and throughput
-
-- **Improved Error Handling**
-  - Clear messages for offline network drives, permissions and missing folders
-
-- **Tests & Documentation**
-  - Comprehensive Wand image processing test suite (49 tests)
-  - New `docs/WAND.md` covering Wand features and limitations
+- **More Image Formats**
+  - HEIC/HEIF, AVIF, JPEG XL, JPEG 2000, JXR, EXR, HDR
+  - Camera RAW: CR2, CR3, NEF, ARW, DNG, ORF, RW2, PEF, RAF, SRW
+  - ICO, TGA, DDS, PCX and vector formats (SVG, EPS, WMF, EMF)
 
 ### 🐛 Bug Fixes
 
-- **Metadata Extraction**
-  - Fixed EXIF entries never being collected during scans
-- **UI Stability**
-  - Fixed a crash on starting comparison (undefined status label)
+- **Undo Operations**
+  - Fixed deleted files being recorded twice in the undo stack
+
+## Previously (v1.8.0)
+
+- File size comparison, batch processing, progress saving & resuming,
+  performance metrics and improved network-drive error handling
 
 ## Features
 
 - **Modern UI** with dark theme and improved usability
 - **Fast Duplicate Detection** using perceptual hashing
+- **ML Similarity Detection** with PyTorch embeddings (optional)
 - **File Size Comparison** as an optional, additional detection method
 - **Batch Processing** for large image collections
 - **Progress Saving & Resuming** for long-running scans
@@ -70,7 +65,8 @@ Wand (ImageMagick) for robust image processing across multiple formats.
 - **Smart Preview** with aspect ratio preservation
 - **Undo Support** for all file operations
 - **Metadata Preservation** when keeping the best quality image
-- **Wide Format Support** - works with JPG, PNG, GIF, BMP, TIFF, PSD, and WebP
+- **Wide Format Support** - JPG, PNG, GIF, BMP, TIFF, PSD, WebP, HEIC,
+  AVIF, JPEG 2000, JPEG XL, camera RAW, SVG and more
 - **Cross-Platform** - works on Windows, macOS, and Linux
 
 ## System Requirements
@@ -121,6 +117,12 @@ sudo apt-get install -y libmagickwand-dev
 
    ```bash
    pip install -r requirements.txt
+   ```
+
+4. *(Optional)* Install PyTorch to enable ML-based similarity detection:
+
+   ```bash
+   pip install torch torchvision
    ```
 
 ## Usage

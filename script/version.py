@@ -7,7 +7,7 @@ for the Images Deduplicator project.
 
 # Version components
 MAJOR_VERSION = 1
-MINOR_VERSION = 8  # Update for new features and improvements
+MINOR_VERSION = 9  # Update for new features and improvements
 PATCH_VERSION = 0
 
 # Additional version qualifiers

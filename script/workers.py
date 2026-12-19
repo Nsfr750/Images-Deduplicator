@@ -125,6 +125,7 @@ class ComparisonMetrics:
     total_files: int = 0
     size_filtered_files: int = 0
     hashed_files: int = 0
+    ml_embeddings: int = 0
     cache_hits: int = 0
     cache_misses: int = 0
     errors: int = 0
@@ -144,6 +145,7 @@ class ComparisonMetrics:
             'total_files': self.total_files,
             'size_filtered_files': self.size_filtered_files,
             'hashed_files': self.hashed_files,
+            'ml_embeddings': self.ml_embeddings,
             'cache_hits': self.cache_hits,
             'cache_misses': self.cache_misses,
             'errors': self.errors,
@@ -160,6 +162,9 @@ from PyQt6.QtCore import QRunnable, QObject, pyqtSignal, pyqtSlot
 
 # Import logger from our centralized module
 from script.logger import logger
+from script.ml_detector import (
+    DEFAULT_ML_THRESHOLD, MAX_ML_FILES, MLDuplicateDetector,
+)
 
 # Constants
 CACHE_FILE = Path("cache/image_hashes.json")
@@ -167,7 +172,20 @@ PROGRESS_FILE = Path("cache/scan_progress.bin")
 CACHE_EXPIRY_DAYS = 7  # Number of days to keep cache entries
 MAX_WORKERS = os.cpu_count() or 4  # Number of worker threads
 CHUNK_SIZE = 50  # Number of images to process in each chunk
-SUPPORTED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.tiff', '.tif', '.webp', '.psd', '.gif', '.bmp'}
+SUPPORTED_IMAGE_EXTENSIONS = {
+    # Common raster formats
+    '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tiff', '.tif', '.webp',
+    '.psd', '.ico', '.tga', '.dds', '.pcx',
+    # Modern formats (require the corresponding ImageMagick delegates)
+    '.heic', '.heif', '.avif', '.jxl', '.jp2', '.j2k', '.jxr',
+    # HDR formats
+    '.exr', '.hdr',
+    # Camera RAW formats (require ImageMagick raw delegates)
+    '.cr2', '.cr3', '.nef', '.arw', '.dng', '.orf', '.rw2', '.pef',
+    '.raf', '.srw',
+    # Vector formats (rasterized by ImageMagick)
+    '.svg', '.eps', '.wmf', '.emf',
+}
 MAX_SIMILARITY_KEYS = 2000  # Max unique hash keys for pairwise similarity clustering
 
 class WorkerSignals(QObject):
@@ -384,6 +402,8 @@ class ImageComparisonWorker(QRunnable):
                  preserve_metadata: bool = True,
                  batch_size: int = 50,
                  use_file_size: bool = True,
+                 use_ml: bool = False,
+                 ml_threshold: float = DEFAULT_ML_THRESHOLD,
                  progress_file: Optional[Union[str, Path]] = None):
         """Initialize the image comparison worker.
 
@@ -397,6 +417,11 @@ class ImageComparisonWorker(QRunnable):
             use_file_size: Use file size comparison as an additional duplicate
                 detection method — pre-filters candidates by file size and only
                 reports same-size groups as duplicates (default: True)
+            use_ml: Use machine learning (ResNet embeddings) to cluster
+                similar images; falls back to hash clustering when torch is
+                not installed (default: False)
+            ml_threshold: Cosine similarity threshold for ML clustering,
+                in percent (default: 95.0)
             progress_file: Path to the file where scan progress is saved for
                 resuming interrupted operations (default: cache/scan_progress.bin)
         """
@@ -408,9 +433,15 @@ class ImageComparisonWorker(QRunnable):
         self.preserve_metadata = preserve_metadata
         self.batch_size = max(1, min(batch_size, 200))  # Ensure batch size is between 1 and 200
         self.use_file_size = use_file_size
+        self.use_ml = use_ml
+        self.ml_threshold = ml_threshold
         self.signals = WorkerSignals()
         self.is_running = True
         self._stop_requested = False
+
+        # ML detector state — populated lazily when use_ml is enabled
+        self._ml_detector: Optional[MLDuplicateDetector] = None
+        self._ml_embeddings: Dict[str, List[float]] = {}
 
         # Initialize hash cache, progress manager and metrics
         self.hash_cache = HashCache()
@@ -681,7 +712,85 @@ class ImageComparisonWorker(QRunnable):
         for key in keys:
             clusters.setdefault(find(key), []).extend(hashes[key])
         return [files for files in clusters.values() if len(files) > 1]
-    
+
+    def _cluster_groups(self, hashes: Dict[str, List[str]]) -> List[List[str]]:
+        """Cluster files into similarity groups.
+
+        When ML similarity is enabled and embeddings were computed, files
+        with embeddings are clustered by cosine similarity of their neural
+        network embeddings. Files that could not be embedded still fall
+        back to the classic hash-similarity clustering.
+
+        Args:
+            hashes: Mapping of combined hash keys to file paths
+
+        Returns:
+            List of file-path groups containing at least two files
+        """
+        if not self._ml_embeddings or self._ml_detector is None:
+            return self._group_by_similarity(hashes)
+
+        groups = self._ml_detector.cluster_files(
+            self._ml_embeddings, self.ml_threshold
+        )
+
+        embedded = set(self._ml_embeddings)
+        fallback_hashes = {}
+        for key, files in hashes.items():
+            remaining = [f for f in files if f not in embedded]
+            if remaining:
+                fallback_hashes[key] = remaining
+        groups.extend(self._group_by_similarity(fallback_hashes))
+        return groups
+
+    def _init_ml_detector(self) -> None:
+        """Lazily create the ML detector (at most once per worker)."""
+        if self._ml_detector is not None:
+            return
+        try:
+            self._ml_detector = MLDuplicateDetector()
+            if not self._ml_detector.available:
+                logger.warning(
+                    "ML similarity requested but unavailable: %s",
+                    self._ml_detector.init_error,
+                )
+        except Exception as e:
+            logger.warning(f"Could not initialize ML detector: {e}")
+            self._ml_detector = None
+
+    def _run_ml_embedding_stage(self, hashes: Dict[str, List[str]]) -> None:
+        """Compute ML embeddings for every candidate file.
+
+        Populates ``self._ml_embeddings``; degrades to a no-op when the ML
+        dependencies are missing or too many candidates were found.
+
+        Args:
+            hashes: Combined-hash map produced by the hashing stage
+        """
+        self._init_ml_detector()
+        detector = self._ml_detector
+        if not detector or not detector.available:
+            return
+
+        files = [f for group in hashes.values() for f in group]
+        if len(files) > MAX_ML_FILES:
+            logger.warning(
+                f"Too many candidate files for ML similarity ({len(files)}), "
+                f"falling back to hash clustering (limit: {MAX_ML_FILES})"
+            )
+            return
+
+        def _progress(done: int, total: int) -> None:
+            self.signals.progress.emit(min(99, 95 + int(4 * done / max(1, total))))
+
+        self._ml_embeddings = detector.compute_embeddings(
+            files,
+            progress=_progress,
+            is_stopped=lambda: self._stop_requested,
+        )
+        self.metrics.ml_embeddings = len(self._ml_embeddings)
+        logger.info(f"Computed {self.metrics.ml_embeddings} ML embeddings")
+
     def _process_image_chunk(self, chunk: List[str]) -> Dict[str, List[str]]:
         """Process a chunk of images and return their hashes.
         
@@ -730,7 +839,7 @@ class ImageComparisonWorker(QRunnable):
         result = {}
         self.quality_scores = {}
 
-        for file_paths in self._group_by_similarity(hashes):
+        for file_paths in self._cluster_groups(hashes):
             # When file size comparison is enabled, files with matching
             # hashes are additionally validated by file size
             if self.use_file_size:
@@ -868,11 +977,11 @@ class ImageComparisonWorker(QRunnable):
         """Log a summary of the collected performance metrics."""
         m = self.metrics
         logger.info(
-            "Comparison finished: %d files scanned, %d hashed "
+            "Comparison finished: %d files scanned, %d hashed, %d embedded "
             "(%d cache hits, %d misses, %d errors, %d inaccessible dirs) "
             "in %.2fs (scan %.2fs, hashing %.2fs, %.1f files/s)",
-            m.total_files, m.hashed_files, m.cache_hits, m.cache_misses,
-            m.errors, m.inaccessible_dirs, m.total_time_seconds,
+            m.total_files, m.hashed_files, m.ml_embeddings, m.cache_hits,
+            m.cache_misses, m.errors, m.inaccessible_dirs, m.total_time_seconds,
             m.scan_time_seconds, m.hash_time_seconds, m.files_per_second,
         )
 
@@ -1013,6 +1122,12 @@ class ImageComparisonWorker(QRunnable):
                 return
 
             self.metrics.hash_time_seconds = time.monotonic() - hash_started
+
+            # Optional ML similarity stage — computes neural network
+            # embeddings for the candidate files; fails soft when the
+            # torch/torchvision dependencies are not installed
+            if self.use_ml:
+                self._run_ml_embedding_stage(all_hashes)
 
             # Process duplicates
             logger.info("Processing duplicate groups...")

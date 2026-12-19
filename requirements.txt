@@ -12,6 +12,8 @@ pywin32>=306; sys_platform == 'win32'  # Windows API integration
 # opencv: opencv-python-headless>=4.8.0  # Advanced image processing
 # numpy: numpy>=1.24.0                  # Numerical operations
 # scikit: scikit-image>=0.21.0          # Additional image processing
+# ml: torch>=2.0.0                      # ML-based similarity detection
+# ml: torchvision>=0.15.0               # Pre-trained models for ML detection
 
 # Development Dependencies (install with pip install -e '.[dev]')
 pytest>=7.4.0                   # Testing framework

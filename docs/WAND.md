@@ -37,7 +37,11 @@ The scanner collects files with these extensions
 (`SUPPORTED_IMAGE_EXTENSIONS` in `script/workers.py`):
 
 ```text
-.jpg .jpeg .png .tiff .tif .webp .psd .gif .bmp
+.jpg .jpeg .png .gif .bmp .tiff .tif .webp .psd .ico .tga .dds .pcx
+.heic .heif .avif .jxl .jp2 .j2k .jxr
+.exr .hdr
+.cr2 .cr3 .nef .arw .dng .orf .rw2 .pef .raf .srw
+.svg .eps .wmf .emf
 ```
 
 Format notes:
@@ -48,9 +52,16 @@ Format notes:
   GIFs are compared by their first frame.
 - **TIFF / PSD** — multi-page/multi-image files are read via the first image
   in the sequence.
-- **HEIC/HEIF, AVIF** — not in the supported extension list; can be enabled
-  only if the local ImageMagick build ships the delegates and the extension
-  list is extended.
+- **HEIC/HEIF, AVIF, JPEG XL, JPEG 2000, JXR** — require the corresponding
+  ImageMagick delegates; whether a file decodes depends on the local
+  ImageMagick build.
+- **Camera RAW (CR2, NEF, ARW, DNG, …)** — ImageMagick decodes these through
+  its raw delegates; decoding can be slow and typically renders the embedded
+  or developed preview.
+- **Vector formats (SVG, EPS, WMF, EMF)** — rasterized by ImageMagick before
+  hashing; EPS additionally requires a Ghostscript delegate.
+- Files whose format cannot be decoded fail soft: they are logged, counted
+  in the error metrics and skipped by the comparison.
 
 ## Comparison pipeline
 

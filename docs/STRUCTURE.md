@@ -7,7 +7,8 @@ Images-Deduplicator/
 │   └── styles/                     # Style sheets and themes
 │
 ├── cache/                          # Cache directory for temporary files
-│   └── image_hashes.json           # Cached image hashes for comparison
+│   ├── image_hashes.json           # Cached image hashes for comparison
+│   └── ml_embeddings.json          # Cached ML similarity embeddings
 │
 ├── config/                         # Configuration files
 │   └── settings.json               # User settings and preferences
@@ -23,6 +24,7 @@ Images-Deduplicator/
 │   ├── SECURITY.md                 # Security policy
 │   ├── STRUCTURE.md                # This file (project structure)
 │   ├── USER_GUIDE.md               # End-user guide
+│   ├── ML.md                       # ML similarity detection docs
 │   ├── WAND.md                     # Wand features + limits
 │   └── IMAGES/                     # Docs images + screenshots
 │
@@ -39,6 +41,7 @@ Images-Deduplicator/
 │   ├── log_viewer.py               # Log viewer interface
 │   ├── logger.py                   # Logging configuration
 │   ├── menu.py                     # Application menu implementation
+│   ├── ml_detector.py              # ML similarity detection (PyTorch)
 │   ├── settings_dialog.py          # Settings dialog
 │   ├── sponsor.py                  # Sponsorship information
 │   ├── styles.py                   # UI styling and theming
@@ -57,6 +60,7 @@ Images-Deduplicator/
 │   ├── __init__.py
 │   ├── conftest.py                 # Pytest configuration
 │   ├── test_file_operations.py     # File operations and undo tests
+│   ├── test_ml_detector.py         # ML + format support tests
 │   ├── test_update_preview.py      # Update preview tests
 │   └── test_workers_wand.py        # Wand image processing tests
 │

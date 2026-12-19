@@ -12,7 +12,7 @@
 
 ### Core Features
 
-- [ ] Add machine learning-based image similarity detection
+- [x] Add machine learning-based image similarity detection (v1.9.0)
 - [ ] Implement GPU acceleration for image processing
 - [ ] Add support for video frame comparison
 - [ ] Cloud storage integration (Google Drive, Dropbox, etc.)

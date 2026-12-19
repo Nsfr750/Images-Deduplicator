@@ -27,9 +27,10 @@ from script.menu import MenuManager
 from script.updates import UpdateChecker
 from script.version import __version__
 from script.workers import ImageComparisonWorker
+from script.ml_detector import is_ml_available
 from script.settings_dialog import SettingsDialog  
 from script.logger import logger
-from script.undo_manager import UndoManager, FileOperation
+from script.undo_manager import UndoManager
 from script.language_manager import LanguageManager  
 
 class UI(QMainWindow):
@@ -160,6 +161,19 @@ class UI(QMainWindow):
         self.use_file_size_checkbox = QCheckBox(self.lang_manager.translate('use_file_size'))
         self.use_file_size_checkbox.setChecked(True)  # Default to True
         options_layout.addWidget(self.use_file_size_checkbox)
+
+        # ML-based similarity option (requires PyTorch)
+        self.use_ml_checkbox = QCheckBox(self.lang_manager.translate('use_ml_detection'))
+        self.use_ml_checkbox.setChecked(bool(self.config.get('use_ml', False)))
+        if is_ml_available():
+            self.use_ml_checkbox.setToolTip(
+                self.lang_manager.translate('use_ml_detection_tooltip'))
+        else:
+            self.use_ml_checkbox.setChecked(False)
+            self.use_ml_checkbox.setEnabled(False)
+            self.use_ml_checkbox.setToolTip(
+                self.lang_manager.translate('ml_not_available'))
+        options_layout.addWidget(self.use_ml_checkbox)
 
         options_layout.addStretch()
         
@@ -358,7 +372,9 @@ class UI(QMainWindow):
             keep_better_quality=self.keep_better_quality_checkbox.isChecked(),
             preserve_metadata=self.preserve_metadata_checkbox.isChecked(),
             batch_size=self.config.get('batch_size', 50),
-            use_file_size=self.use_file_size_checkbox.isChecked()
+            use_file_size=self.use_file_size_checkbox.isChecked(),
+            use_ml=self.use_ml_checkbox.isChecked() and self.use_ml_checkbox.isEnabled(),
+            ml_threshold=self.config.get('ml_threshold', 95.0)
         )
         
         # Connect signals
@@ -589,17 +605,10 @@ class UI(QMainWindow):
         
         for i, file_path in enumerate(selected_paths):
             try:
-                # Move to trash using send2trash
-                trash_path = self.undo_manager.move_to_trash(file_path)
-                
-                # Create an operation for undo
-                operation = FileOperation(
-                    operation_type='delete',
-                    source=file_path,  # Store original path for undo
-                    metadata={'original_path': file_path}
-                )
-                self.undo_manager.add_operation(operation)
-                
+                # Move to trash using send2trash — this also records the
+                # undo operation (with its backup path)
+                self.undo_manager.move_to_trash(file_path)
+
                 # Update UI
                 self.duplicates_list.takeItem(self.duplicates_list.row(selected_items[i]))
                 
@@ -682,17 +691,10 @@ class UI(QMainWindow):
                         break
                         
                     try:
-                        # Move to trash using send2trash
+                        # Move to trash using send2trash — this also
+                        # records the undo operation (with its backup path)
                         self.undo_manager.move_to_trash(duplicate)
-                        
-                        # Create an operation for undo
-                        operation = FileOperation(
-                            operation_type='delete',
-                            source=duplicate,  # Store original path for undo
-                            metadata={'original_path': duplicate}
-                        )
-                        self.undo_manager.add_operation(operation)
-                        
+
                         deleted_count += 1
                         progress.setValue(deleted_count)
                         QApplication.processEvents()
